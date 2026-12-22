@@ -32,6 +32,7 @@ from app.schemas.analysis import (
 )
 from app.schemas.proposals import ProposedRequirement
 from app.services.brief import compile_brief
+from app.services.decisions.clarify import asked_rule, judge_reply
 from app.services.decisions.engine import assess, build_questions, find_rule, infer_project_type
 from app.services.decisions.readiness import compute_readiness, decision_debt
 from app.services.llm.base import Extraction, ExtractionProvider, ProviderError
@@ -181,6 +182,16 @@ class AnalysisService:
     def brief(self, analysis_id: str) -> Brief:
         return compile_brief(self.get(analysis_id))
 
+    def change_project_type(self, analysis_id: str, project_type: str) -> Analysis:
+        """Use another checklist. The items and answers stay; nothing is sent to a model."""
+        session = self._store.get(analysis_id)
+        with session.lock:
+            state = session.value
+            state.project_type = ProjectTypeInfo(value=project_type, source="user_selected")
+            state.log("freelancer", "project_type_changed", project_type)
+            _refresh(state)
+            return _view(session)
+
     def review(
         self, analysis_id: str, item_id: str, status: ReviewStatus, revision: int, note: str | None
     ) -> Analysis:
@@ -226,13 +237,21 @@ class AnalysisService:
             return _view(session)
 
     def answer(
-        self, analysis_id: str, answer: str, decision_id: str | None, contradiction_id: str | None
+        self,
+        analysis_id: str,
+        answer: str,
+        decision_id: str | None,
+        contradiction_id: str | None,
+        item_id: str | None = None,
     ) -> AnswerResult:
         session = self._store.get(analysis_id)
         with session.lock:
             state = session.value
             if len(state.sources) > MAX_ANSWERS:
                 raise WorkflowError(409, "too_many_answers", "This analysis has too many answers.")
+            if item_id:
+                settled, reason = _answer_item(state, answer, item_id)
+                return AnswerResult(settled=settled, reason=reason, analysis=_view(session))
             rule = conflict = None
             if decision_id:
                 rule = find_rule(state.project_type.value, decision_id)
@@ -279,6 +298,9 @@ class AnalysisService:
 def _records(extraction: Extraction) -> list[_Record]:
     unique = {}
     for proposal in extraction.proposals:
+        # Nobody "provides" a budget, a date or something that is left out.
+        if proposal.excluded or proposal.kind in ("budget", "payment", "timeline"):
+            proposal = proposal.model_copy(update={"responsibility": "unspecified"})
         key = (proposal.title.casefold(), proposal.excluded, tuple(proposal.evidence_quotes))
         unique.setdefault(key, proposal)
     return [
@@ -306,6 +328,43 @@ def _meta(extraction: Extraction, duration_ms: int) -> Meta:
         rejected_proposals=extraction.rejected,
         duration_ms=duration_ms,
     )
+
+
+def _answer_item(state: _State, answer: str, item_id: str) -> tuple[bool, str]:
+    """A firm reply takes the unclear item's place. Anything else leaves the item open."""
+    record = next((r for r in state.records if r.id == item_id), None)
+    if record is None:
+        raise WorkflowError(404, "item_not_found", "Unknown requirement.")
+    asked = asked_rule(_item(state, record))
+    if asked is None:
+        raise WorkflowError(409, "item_not_asked", "This requirement has no open question.")
+
+    source = Source(id=f"answer-{len(state.sources)}", type="CLIENT_RESPONSE", text=answer)
+    state.sources.append(source)
+    state.source_views.append(
+        SourceText(
+            id=source.id,
+            type="CLIENT_RESPONSE",
+            text=answer,
+            verification="FREELANCER_REPORTED",
+            item_id=item_id,
+            added_at=_now(),
+        )
+    )
+    state.log("freelancer", "answer_recorded", f"{record.proposal.title}: {answer}", item_id)
+    excluded, reason = judge_reply(asked, answer)
+    if excluded is not None:
+        reply = _answer_record(source, None, f"req-{len(state.records) + 1}")
+        reply.topic = record.topic or record.proposal.title
+        reply.proposal = reply.proposal.model_copy(
+            update={"excluded": excluded, "kind": record.proposal.kind}
+        )
+        state.records.append(reply)
+        record.review = Review(
+            status="REJECTED", note="Replaced by the client's answer.", reviewed_at=_now()
+        )
+    _refresh(state)
+    return excluded is not None, reason
 
 
 def _answer_record(source: Source, rule, item_id: str) -> _Record:
@@ -417,7 +476,7 @@ def _view(session) -> Analysis:
         ],
         decisions=state.decisions,
         decision_debt=decision_debt(state.decisions),
-        questions=build_questions(state.decisions, state.contradictions),
+        questions=build_questions(state.decisions, state.contradictions, items),
         readiness=compute_readiness(
             state.project_type.value, state.decisions, state.contradictions, items
         ),

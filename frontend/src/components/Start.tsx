@@ -50,6 +50,11 @@ export function Start({ samples, initialText, error, onAnalyze }: StartProps) {
               className="field"
               value={text}
               onChange={(event) => setText(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+                  event.currentTarget.form?.requestSubmit()
+                }
+              }}
               aria-describedby={hintId}
               aria-invalid={tooLong}
               placeholder="An email, chat message or call notes"
@@ -112,7 +117,8 @@ export function Start({ samples, initialText, error, onAnalyze }: StartProps) {
           <div className="sheet example">
             <p className="message">
               Build a <mark className="m-unclear">modern</mark>{' '}
-              <mark className="m-confirmed">website</mark> <mark className="m-unclear">quickly</mark>{' '}
+              <mark className="m-confirmed">website</mark>{' '}
+              <mark className="m-unclear">quickly</mark>{' '}
               <mark className="m-confirmed">for my bakery</mark>. It should have{' '}
               <mark className="m-confirmed">payment integration</mark>.{' '}
               <mark className="m-unclear">Maybe a mobile application later.</mark>

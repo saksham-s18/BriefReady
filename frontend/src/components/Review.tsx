@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import type { useBriefSession } from '../hooks/useBriefSession'
 import { formatTimeRemaining, formatTimestamp, PROJECT_TYPE_LABELS, readBy } from '../lib/format'
-import type { Analysis } from '../types/api'
+import type { Analysis, ProjectType } from '../types/api'
 import { AskStep } from './AskStep'
 import { BriefStep } from './BriefStep'
 import { type ActiveSpan, MessageSheet } from './MessageSheet'
@@ -21,16 +21,22 @@ export function Review({ analysis, session }: ReviewProps) {
   const [activeSpan, setActiveSpan] = useState<ActiveSpan | null>(null)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<string | null>(null)
+  const [projectName, setProjectName] = useState('')
+  const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set())
 
   const waiting = analysis.items.filter(
     (i) => i.classification === 'CONFIRMED' && i.review.status === 'PENDING',
+  ).length
+  const unclear = analysis.items.filter(
+    (i) => i.classification === 'UNCLEAR' && i.review.status !== 'REJECTED',
   ).length
   const agreed = session.brief ? session.brief.confirmed.length + session.brief.excluded.length : 0
   const steps: { id: Step; label: string; detail: string }[] = [
     {
       id: 'scope',
       label: '1. Check the scope',
-      detail: waiting > 0 ? `${waiting} to approve` : 'All reviewed',
+      detail:
+        waiting > 0 ? `${waiting} to approve` : unclear > 0 ? `${unclear} unclear` : 'All reviewed',
     },
     {
       id: 'ask',
@@ -52,6 +58,24 @@ export function Review({ analysis, session }: ReviewProps) {
       const row = document.getElementById(`item-${itemId}`)
       row?.focus({ preventScroll: true })
       row?.scrollIntoView({ block: 'center' })
+    })
+  }
+
+  /** From the bottom of one step to the top of the next. */
+  function goTo(next: Step) {
+    setStep(next)
+    window.requestAnimationFrame(() => {
+      document.getElementById(`tab-${next}`)?.focus({ preventScroll: true })
+      document.getElementById('steps')?.scrollIntoView({ block: 'start' })
+    })
+  }
+
+  function askAbout(questionId: string) {
+    setStep('ask')
+    window.requestAnimationFrame(() => {
+      const row = document.getElementById(questionId)
+      row?.scrollIntoView({ block: 'center' })
+      row?.querySelector<HTMLInputElement>('input.words')?.focus({ preventScroll: true })
     })
   }
 
@@ -90,8 +114,21 @@ export function Review({ analysis, session }: ReviewProps) {
         </div>
         <div className="facts small">
           <p>
-            {type.value ? PROJECT_TYPE_LABELS[type.value] : 'Project type unknown'}
-            {type.source === 'inferred' && ' (our guess)'}
+            <label>
+              {type.source === 'inferred' ? 'Project type (our guess) ' : 'Project type '}
+              <select
+                className="field"
+                value={type.value ?? ''}
+                onChange={(event) => void session.changeType(event.target.value as ProjectType)}
+              >
+                {!type.value && <option value="">Choose one</option>}
+                {Object.entries(PROJECT_TYPE_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
           </p>
           <p>{readBy(meta)}</p>
           <p>
@@ -131,7 +168,13 @@ export function Review({ analysis, session }: ReviewProps) {
         </div>
 
         <div>
-          <div className="steps no-print" role="tablist" aria-label="Steps" onKeyDown={onTabKey}>
+          <div
+            id="steps"
+            className="steps no-print"
+            role="tablist"
+            aria-label="Steps"
+            onKeyDown={onTabKey}
+          >
             {steps.map((s) => (
               <button
                 key={s.id}
@@ -162,12 +205,17 @@ export function Review({ analysis, session }: ReviewProps) {
                 onEdit={session.edit}
                 onApproveAll={() => void session.approveAllConfirmed()}
                 onAnswer={session.answer}
+                onAsk={askAbout}
+                onNext={() => goTo(analysis.questions.length > 0 ? 'ask' : 'brief')}
               />
             )}
             {step === 'ask' && (
               <AskStep
                 analysis={analysis}
                 busyAnswerKey={session.busyAnswerKey}
+                skipped={skipped}
+                onSkipped={setSkipped}
+                onNext={() => goTo('brief')}
                 onAnswer={session.answer}
                 onNotify={session.pushNotice}
               />
@@ -175,6 +223,13 @@ export function Review({ analysis, session }: ReviewProps) {
             {step === 'brief' && (
               <BriefStep
                 brief={session.brief}
+                waiting={waiting}
+                unclear={unclear}
+                onCheckScope={() => goTo('scope')}
+                approving={session.bulkApproving}
+                onApproveAll={() => void session.approveAllConfirmed()}
+                name={projectName}
+                onName={setProjectName}
                 editing={editing}
                 draft={draft}
                 onEditing={setEditing}

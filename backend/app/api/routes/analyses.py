@@ -8,6 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from app.core.config import Settings, get_settings
 from app.schemas.analysis import Analysis, AnswerResult, Brief
 from app.schemas.requests import (
+    ChangeProjectType,
     CreateAnalysis,
     EditItem,
     ErrorBody,
@@ -59,6 +60,11 @@ def get_analysis(analysis_id: str, service: Service) -> Analysis:
     return service.get(analysis_id)
 
 
+@router.patch("/analyses/{analysis_id}", summary="Correct the project type", responses=_errors(404))
+def change_project_type(analysis_id: str, body: ChangeProjectType, service: Service) -> Analysis:
+    return service.change_project_type(analysis_id, body.project_type)
+
+
 @router.delete(
     "/analyses/{analysis_id}", status_code=204, summary="Delete it now", responses=_errors(404)
 )
@@ -90,7 +96,9 @@ def edit_item(analysis_id: str, item_id: str, body: EditItem, service: Service) 
     responses=_errors(404, 409),
 )
 def record_answer(analysis_id: str, body: RecordAnswer, service: Service) -> AnswerResult:
-    return service.answer(analysis_id, body.answer, body.decision_id, body.contradiction_id)
+    return service.answer(
+        analysis_id, body.answer, body.decision_id, body.contradiction_id, body.item_id
+    )
 
 
 @router.get(

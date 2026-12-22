@@ -56,7 +56,7 @@ class Decision(BaseModel):
 
 
 class Question(BaseModel):
-    """Exactly one of ``decision_id`` and ``contradiction_id`` is set."""
+    """Exactly one of ``decision_id``, ``contradiction_id`` and ``item_id`` is set."""
 
     id: str
     rank: int
@@ -66,6 +66,7 @@ class Question(BaseModel):
     impacts: list[Impact]
     decision_id: str | None = None
     contradiction_id: str | None = None
+    item_id: str | None = None
 
 
 ProjectType = Literal["website", "branding", "web_app"]
@@ -84,6 +85,7 @@ class SourceText(BaseModel):
     verification: Literal["PASTED_REQUEST", "FREELANCER_REPORTED"]
     decision_id: str | None = None
     contradiction_id: str | None = None
+    item_id: str | None = None
     added_at: datetime
 
 

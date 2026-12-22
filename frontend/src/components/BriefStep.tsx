@@ -1,8 +1,24 @@
-import { copyToClipboard, downloadMarkdownFile } from '../lib/format'
+import {
+  copyToClipboard,
+  curly,
+  entryName,
+  downloadMarkdownFile,
+  fileNameFor,
+  namedBrief,
+} from '../lib/format'
 import type { Brief, BriefEntry } from '../types/api'
 
 interface BriefStepProps {
   brief: Brief | null
+  /** Supported items the freelancer has not approved yet. */
+  waiting: number
+  /** Unclear items that are still going to be listed in the brief. */
+  unclear: number
+  onCheckScope: () => void
+  approving: boolean
+  onApproveAll: () => void
+  name: string
+  onName: (name: string) => void
   editing: boolean
   draft: string | null
   onEditing: (editing: boolean) => void
@@ -12,6 +28,13 @@ interface BriefStepProps {
 
 export function BriefStep({
   brief,
+  waiting,
+  unclear,
+  onCheckScope,
+  approving,
+  onApproveAll,
+  name,
+  onName,
   editing,
   draft,
   onEditing,
@@ -19,15 +42,34 @@ export function BriefStep({
   onNotify,
 }: BriefStepProps) {
   if (!brief) return <p className="empty">Preparing the brief…</p>
-  const text = draft ?? brief.markdown
+  const text = draft ?? namedBrief(brief.markdown, name)
 
   async function copy() {
     const ok = await copyToClipboard(text)
     onNotify(ok ? 'success' : 'error', ok ? 'Brief copied.' : 'Your browser blocked copying.')
   }
 
+  /** Browsers suggest the page title as the PDF's file name. */
+  function print() {
+    const title = document.title
+    document.title = name.trim() ? `${name.trim()}: project brief` : 'Project brief'
+    window.print()
+    document.title = title
+  }
+
   return (
     <>
+      <label className="no-print name">
+        Project or client name
+        <input
+          className="field"
+          value={name}
+          onChange={(event) => onName(event.target.value)}
+          maxLength={80}
+          disabled={draft !== null}
+          placeholder="Shown at the top of the brief"
+        />
+      </label>
       <div className="row no-print">
         <button type="button" className="btn btn-main" onClick={copy}>
           Copy brief
@@ -35,17 +77,39 @@ export function BriefStep({
         <button
           type="button"
           className="btn"
-          onClick={() => downloadMarkdownFile('project-brief.md', text)}
+          onClick={() => downloadMarkdownFile(fileNameFor(name), text)}
         >
           Download
         </button>
-        <button type="button" className="btn" onClick={() => window.print()}>
+        <button type="button" className="btn" onClick={print}>
           Print or save as PDF
         </button>
         <button type="button" className="link" onClick={() => onEditing(!editing)}>
           {editing ? 'Back to preview' : 'Edit text'}
         </button>
       </div>
+
+      {waiting > 0 && (
+        <p className="notice no-print" style={{ marginTop: '1rem' }}>
+          {waiting === 1
+            ? '1 item the client asked for is'
+            : `${waiting} items the client asked for are`}{' '}
+          not in the agreed scope, because you haven’t approved {waiting === 1 ? 'it' : 'them'} yet.{' '}
+          <button type="button" className="link" disabled={approving} onClick={onApproveAll}>
+            {approving ? 'Approving…' : `Approve ${waiting === 1 ? 'it' : `all ${waiting}`} now`}
+          </button>
+        </p>
+      )}
+
+      {unclear > 0 && (
+        <p className="notice no-print">
+          The client will see {unclear === 1 ? '1 unclear item' : `${unclear} unclear items`} under
+          “Still to be confirmed”. If the AI misread something, leave it out first.{' '}
+          <button type="button" className="link" onClick={onCheckScope}>
+            Check them
+          </button>
+        </p>
+      )}
 
       {draft !== null && (
         <p className="notice no-print" style={{ marginTop: '1rem' }}>
@@ -70,7 +134,7 @@ export function BriefStep({
         </div>
       ) : (
         <article className="doc">
-          <h2>Project brief</h2>
+          <h2>{name.trim() ? `Project brief: ${name.trim()}` : 'Project brief'}</h2>
           <p>
             {brief.is_final
               ? 'Every item below was stated by the client and approved.'
@@ -78,7 +142,7 @@ export function BriefStep({
           </p>
           <Section title="Agreed scope" entries={brief.confirmed} />
           {brief.confirmed.length === 0 && (
-            <p style={{ marginTop: '0.6rem' }}>Nothing yet. Approve items in “Check the scope”.</p>
+            <p style={{ marginTop: '0.6rem' }}>Nothing agreed yet.</p>
           )}
           <Section title="Not included" entries={brief.excluded} />
           <Section
@@ -87,8 +151,8 @@ export function BriefStep({
             note={(id) => {
               const entry = brief.to_be_confirmed.find((e) => e.item_id === id)
               return entry?.reason === 'awaiting_review'
-                ? 'Waiting for your approval.'
-                : (entry?.notes[0] ?? 'Needs rewording.')
+                ? 'Asked for by the client, not approved yet.'
+                : curly(entry?.notes[0] ?? 'Needs rewording.')
             }}
           />
           {brief.open_questions.length > 0 && (
@@ -98,7 +162,7 @@ export function BriefStep({
                 {brief.open_questions.map((q) => (
                   <li key={q.id}>
                     <b>{q.rank}</b>
-                    <span>{q.text}</span>
+                    <span>{curly(q.text)}</span>
                   </li>
                 ))}
               </ol>
@@ -126,7 +190,7 @@ function Section({
       <ul>
         {entries.map((entry) => (
           <li key={entry.item_id}>
-            <b>{entry.topic ? `${entry.topic}: ${entry.title}` : entry.title}</b>
+            <b>{entryName(entry)}</b>
             {note
               ? note(entry.item_id)
               : entry.evidence.map((e) => (

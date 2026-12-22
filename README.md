@@ -15,6 +15,7 @@ You paste in a client brief: an email, call notes or an RFP excerpt. BriefReady 
 | Gemini extraction, with Groq as backup and an offline fallback | ✅ Run against the live API |
 | OpenAI extraction | ⚠️ Tested with simulated responses only, never against the live API |
 | Frontend: the client's message with marks beside three steps (check the scope, ask the client, send the brief) | ✅ Implemented and tested in Chrome |
+| Follow-up: unclear items become client questions, one pasted reply is split into answers, the project type can be corrected | ✅ Implemented and tested |
 | Deployment: one container for site and API, CI, Render and Heroku files | ✅ Container built and tested locally |
 | Database, accounts, third-party CRM/chat integrations | ⏭️ Intentionally omitted for MVP per architecture spec (in-memory sessions, privacy-first) |
 

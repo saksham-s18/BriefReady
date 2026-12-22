@@ -114,8 +114,7 @@ async function request<T>(
 
   if (!response.ok) {
     const code = typeof payload?.code === 'string' ? payload.code : `http_${response.status}`
-    const requestId =
-      typeof payload?.request_id === 'string' ? payload.request_id : requestIdHeader
+    const requestId = typeof payload?.request_id === 'string' ? payload.request_id : requestIdHeader
     throw new ApiError(
       response.status,
       code,
@@ -153,11 +152,21 @@ export function createAnalysis(
 }
 
 export function getAnalysis(analysisId: string, signal?: AbortSignal): Promise<Analysis> {
-  return request<Analysis>('GET', `/api/v1/analyses/${encodeURIComponent(analysisId)}`, undefined, signal)
+  return request<Analysis>(
+    'GET',
+    `/api/v1/analyses/${encodeURIComponent(analysisId)}`,
+    undefined,
+    signal,
+  )
 }
 
 export function deleteAnalysis(analysisId: string, signal?: AbortSignal): Promise<void> {
-  return request<void>('DELETE', `/api/v1/analyses/${encodeURIComponent(analysisId)}`, undefined, signal)
+  return request<void>(
+    'DELETE',
+    `/api/v1/analyses/${encodeURIComponent(analysisId)}`,
+    undefined,
+    signal,
+  )
 }
 
 export function reviewItem(
@@ -198,14 +207,26 @@ export function editItem(
   )
 }
 
+export function changeProjectType(analysisId: string, projectType: ProjectType): Promise<Analysis> {
+  return request<Analysis>('PATCH', `/api/v1/analyses/${encodeURIComponent(analysisId)}`, {
+    project_type: projectType,
+  })
+}
+
 export function recordAnswer(
   analysisId: string,
-  payload: { answer: string; decision_id?: string | null; contradiction_id?: string | null },
+  payload: {
+    answer: string
+    decision_id?: string | null
+    contradiction_id?: string | null
+    item_id?: string | null
+  },
   signal?: AbortSignal,
 ): Promise<AnswerResult> {
   const body: Record<string, unknown> = { answer: payload.answer }
   if (payload.decision_id) body.decision_id = payload.decision_id
   if (payload.contradiction_id) body.contradiction_id = payload.contradiction_id
+  if (payload.item_id) body.item_id = payload.item_id
   return request<AnswerResult>(
     'POST',
     `/api/v1/analyses/${encodeURIComponent(analysisId)}/answers`,

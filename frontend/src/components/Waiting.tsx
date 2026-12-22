@@ -18,7 +18,9 @@ export function Waiting({ onCancel }: { onCancel: () => void }) {
         <h2 role="status">
           {slow ? 'Still reading. The AI model is busy.' : 'Reading the message'}
         </h2>
-        <p>{slow ? 'You’ll have a result within 30 seconds.' : 'This usually takes about 5 seconds.'}</p>
+        <p>
+          {slow ? 'You’ll have a result within 30 seconds.' : 'This usually takes about 5 seconds.'}
+        </p>
         <button type="button" className="btn" onClick={onCancel}>
           Cancel
         </button>

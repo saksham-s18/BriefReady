@@ -27,7 +27,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-      - run: npm ci && npm run lint
+      - run: npm ci && npm run lint && npm test
         working-directory: frontend
       - run: docker build -t briefready .
       - run: |

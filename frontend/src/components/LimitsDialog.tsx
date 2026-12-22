@@ -6,8 +6,8 @@ export function LimitsDialog({ open, onClose }: { open: boolean; onClose: () => 
       <h3>How often it is wrong</h3>
       <p>
         We tested the checks on written examples with some deliberately wrong suggestions. The first
-        two rows are messages the rules had never seen. The last is the set they were tuned on, so it
-        flatters them.
+        two rows are messages the rules had never seen. The last is the set they were tuned on, so
+        it flatters them.
       </p>
       <table>
         <thead>
@@ -42,8 +42,9 @@ export function LimitsDialog({ open, onClose }: { open: boolean; onClose: () => 
       <h3>What happens to the message</h3>
       <p>
         It is sent to Google’s Gemini. If Gemini doesn’t answer, it is also sent to Groq. The
-        results page names the model that read it. Our server keeps it in memory for up to two hours and has no database. Deleting it removes it
-        from our server at once, but not from the AI companies.
+        results page names the model that read it. Our server keeps it in memory for up to two hours
+        and has no database. Deleting it removes it from our server at once, but not from the AI
+        companies.
       </p>
       <p>
         There are no accounts. Anyone who has an analysis ID could open that analysis, so leave out
