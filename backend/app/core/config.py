@@ -33,15 +33,45 @@ class Settings(BaseSettings):
         default_factory=lambda: ["http://localhost:5173"]
     )
 
-    # Reserved for the analysis milestone. Optional: nothing in M1 uses it, and the
-    # app must run without it. SecretStr keeps it out of reprs and logs.
+    # Provider options:
+    #   fixture     offline samples + deterministic rule extractor (no key, default)
+    #   gemini      Google AI Studio free tier (needs llm_api_key)
+    #   groq        Groq Cloud free tier (needs llm_api_key)
+    #   openrouter  OpenRouter free models (needs llm_api_key)
+    #   ollama      Local Ollama server (free, no key needed)
+    #   openai      OpenAI Responses API (needs llm_api_key)
+    llm_provider: Literal["fixture", "openai", "gemini", "groq", "openrouter", "ollama"] = "fixture"
+    # Only read for hosted providers. SecretStr keeps it out of reprs and logs.
     llm_api_key: SecretStr | None = None
+    # Optional custom base URL override for OpenAI-compatible providers (e.g. Ollama host).
+    llm_base_url: str | None = None
+    llm_model: str = "gpt-5.4-mini"
+    llm_timeout_seconds: float = Field(default=60, gt=0, le=600)
+    llm_max_retries: int = Field(default=2, ge=0, le=5)
+    llm_max_output_tokens: int = Field(default=16_000, ge=500)
+
+    max_brief_chars: int = Field(default=20_000, ge=1)
+    max_body_bytes: int = Field(default=200_000, ge=1)
+    max_concurrent_analyses: int = Field(default=8, ge=1)
+    rate_limit_per_minute: int = Field(default=20, ge=1)
+    # Addresses of reverse proxies whose X-Forwarded-For header may be believed.
+    trusted_proxies: Annotated[list[str], NoDecode] = Field(default_factory=list)
+
+    session_ttl_minutes: float = Field(default=120, gt=0)
+    max_sessions: int = Field(default=500, ge=1)
 
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _split_cors_origins(cls, value: object) -> object:
         if isinstance(value, str):
             return [origin.strip().rstrip("/") for origin in value.split(",") if origin.strip()]
+        return value
+
+    @field_validator("trusted_proxies", mode="before")
+    @classmethod
+    def _split_proxies(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [address.strip() for address in value.split(",") if address.strip()]
         return value
 
     @field_validator("log_level", mode="before")

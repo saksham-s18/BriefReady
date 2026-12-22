@@ -1,35 +1,167 @@
+import { useCallback, useState } from 'react'
+
+import { AboutLimitsModal } from './components/AboutLimitsModal'
+import { AnalysisBanner } from './components/AnalysisBanner'
 import { AppHeader } from './components/AppHeader'
-import { BriefInputPanel } from './components/BriefInputPanel'
-import { ResultsPanel } from './components/ResultsPanel'
+import { SpinnerIcon } from './components/Icons'
+import { IntakeView } from './components/IntakeView'
+import { OutputPanel } from './components/OutputPanel'
+import { ReviewPanel, type ReviewTab } from './components/ReviewPanel'
+import { RulesModal } from './components/RulesModal'
+import { SourcePanel } from './components/SourcePanel'
+import { ToastStack } from './components/Toast'
+import { useBriefSession } from './hooks/useBriefSession'
 
 export default function App() {
+  const session = useBriefSession()
+
+  const [reviewTab, setReviewTab] = useState<ReviewTab>('all')
+  const [activeItemId, setActiveItemId] = useState<string | null>(null)
+  const [activeSpan, setActiveSpan] = useState<{
+    sourceId: string
+    start: number
+    end: number
+  } | null>(null)
+  const [rulesOpen, setRulesOpen] = useState(false)
+  const [aboutOpen, setAboutOpen] = useState(false)
+
+  const handleOpenRules = useCallback(() => {
+    setRulesOpen(true)
+    void session.loadRules()
+  }, [session])
+
+  const handleSelectItemFromSource = useCallback((itemId: string) => {
+    setActiveItemId(itemId)
+    setActiveSpan(null)
+    setReviewTab('all')
+    window.requestAnimationFrame(() => {
+      document.getElementById(`item-${itemId}`)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      })
+    })
+  }, [])
+
+  const handleJumpToItem = useCallback((itemId: string) => {
+    setActiveItemId(itemId)
+    setReviewTab('all')
+    window.requestAnimationFrame(() => {
+      document.getElementById(`item-${itemId}`)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      })
+    })
+  }, [])
+
+  const handleJumpToSpan = useCallback((sourceId: string, start: number, end: number) => {
+    setActiveSpan({ sourceId, start, end })
+  }, [])
+
+  const handleNewBrief = useCallback(() => {
+    setActiveItemId(null)
+    setActiveSpan(null)
+    setReviewTab('all')
+    session.startNew()
+  }, [session])
+
   return (
-    <div className="flex min-h-screen flex-col">
-      <AppHeader />
+    <div className="flex min-h-screen flex-col bg-[#fbf8f3] text-slate-900">
+      <AppHeader
+        hasAnalysis={Boolean(session.analysis)}
+        onNewBrief={handleNewBrief}
+        onOpenRules={handleOpenRules}
+        onOpenAbout={() => setAboutOpen(true)}
+      />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
-        <div className="mb-6 max-w-2xl sm:mb-8">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
-            Turn a client brief into a scope you can defend.
-          </h1>
-          <p className="mt-2 text-sm text-slate-600 sm:text-base">
-            BriefReady is being built to help freelancers and small teams scope projects from what
-            the client actually wrote — every proposed item tied to evidence, every decision
-            reviewed by you.
-          </p>
-        </div>
+      <main className="flex-1">
+        {session.restoring ? (
+          <div className="flex items-center justify-center gap-2 py-24 text-sm text-slate-500">
+            <SpinnerIcon className="h-5 w-5 text-[#1d1b3f]" />
+            <span>Restoring active session…</span>
+          </div>
+        ) : !session.analysis ? (
+          <IntakeView
+            samples={session.samples}
+            loadingSamples={session.loadingSamples}
+            analyzing={session.analyzing}
+            error={session.error}
+            onClearError={session.clearError}
+            onReloadSamples={session.reloadSamples}
+            onAnalyze={session.analyze}
+            onCancel={session.cancelAnalysis}
+            onOpenRules={handleOpenRules}
+          />
+        ) : (
+          <div className="mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6">
+            <AnalysisBanner
+              analysis={session.analysis}
+              onRefresh={session.refreshAnalysis}
+              onDelete={session.removeSession}
+              onJumpToSource={handleJumpToSpan}
+            />
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          <BriefInputPanel />
-          <ResultsPanel />
-        </div>
+            {/* 3-column workspace matching PDF page 8 */}
+            <div className="grid items-start gap-4 lg:grid-cols-[minmax(280px,1fr)_minmax(380px,1.45fr)_minmax(300px,1.05fr)]">
+              <SourcePanel
+                analysis={session.analysis}
+                activeItemId={activeItemId}
+                activeSpan={activeSpan}
+                onSelectItem={handleSelectItemFromSource}
+                onHoverItem={setActiveItemId}
+              />
+
+              <ReviewPanel
+                analysis={session.analysis}
+                tab={reviewTab}
+                onTabChange={setReviewTab}
+                activeItemId={activeItemId}
+                busyItemId={session.busyItemId}
+                busyAnswerKey={session.busyAnswerKey}
+                bulkApproving={session.bulkApproving}
+                onSelectItem={setActiveItemId}
+                onHoverItem={setActiveItemId}
+                onJumpToSpan={handleJumpToSpan}
+                onReview={session.review}
+                onApproveAllConfirmed={session.approveAllConfirmed}
+                onEdit={session.edit}
+                onAnswer={session.answer}
+              />
+
+              <OutputPanel
+                analysis={session.analysis}
+                brief={session.brief}
+                busyAnswerKey={session.busyAnswerKey}
+                onJumpToItem={handleJumpToItem}
+                onAnswer={session.answer}
+                onNotify={session.pushNotice}
+              />
+            </div>
+          </div>
+        )}
       </main>
 
-      <footer className="border-t border-slate-200 bg-white">
-        <p className="mx-auto max-w-7xl px-4 py-4 text-xs text-slate-500 sm:px-6 lg:px-8">
-          BriefReady · Milestone 1 foundation build
-        </p>
+      <footer className="no-print border-t border-slate-200/80 bg-white/80">
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-slate-500 sm:px-6">
+          <span>
+            <strong className="font-semibold text-[#1d1b3f]">BriefReady</strong> · Clarity before
+            commitment · Team BoringCheese
+          </span>
+          <span>
+            LLM proposes · Backend validates · Human reviews · In-memory session (no database)
+          </span>
+        </div>
       </footer>
+
+      <RulesModal
+        open={rulesOpen}
+        rules={session.rules}
+        loading={session.loadingRules}
+        onClose={() => setRulesOpen(false)}
+      />
+
+      <AboutLimitsModal open={aboutOpen} onClose={() => setAboutOpen(false)} />
+
+      <ToastStack notices={session.notices} onDismiss={session.dismissNotice} />
     </div>
   )
 }
