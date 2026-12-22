@@ -60,7 +60,7 @@ Design decisions:
 | `app/schemas/analysis.py`, `requests.py` | Response and request models. |
 | `app/services/llm/` | Provider interface, the OpenAI adapter (the only place the API key is read), and the offline provider with three samples. |
 | `app/services/validation/` | The [firewall](FIREWALL_RULES.md): quote matching, scopes of negations and conditions, amounts, contradictions. |
-| `app/services/decisions/` | Lists of decisions each project type needs, questions for the client, readiness. |
+| `app/services/decisions/` | Lists of decisions each project type needs, questions for the client (including one for each unclear item), readiness. |
 | `app/services/analyses.py` | Runs the pipeline and applies reviews, edits and answers. |
 | `app/services/brief.py` | Builds the export. |
 | `app/services/sessions.py` | In-memory store with expiry and a size limit. |

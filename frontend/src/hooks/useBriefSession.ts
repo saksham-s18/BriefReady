@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import {
   ApiError,
+  changeProjectType,
   createAnalysis,
   deleteAnalysis,
   editItem,
@@ -12,6 +13,7 @@ import {
   recordAnswer,
   reviewItem,
 } from '../lib/api'
+import { forgetSentQuestions } from '../lib/format'
 import type {
   Analysis,
   AnswerResult,
@@ -25,6 +27,12 @@ import type {
 const SESSION_KEY = 'briefready_active_analysis_id'
 const TEXT_KEY = 'briefready_last_text'
 const SAMPLE_ATTEMPTS = 5
+
+export interface AnswerTarget {
+  decision_id?: string | null
+  contradiction_id?: string | null
+  item_id?: string | null
+}
 
 export interface Notice {
   id: number
@@ -41,6 +49,8 @@ export function describeApiError(error: unknown): string {
         return 'This item changed in the meantime. The latest version is now shown.'
       case 'item_not_confirmed':
         return 'Only items backed by the client’s words can be approved.'
+      case 'item_not_asked':
+        return 'This item no longer has an open question.'
       case 'too_many_answers':
         return 'This review has reached its limit of 50 answers. Start a new brief to continue.'
       case 'body_too_large':
@@ -120,6 +130,7 @@ export function useBriefSession() {
   const forgetSession = useCallback(() => {
     setAnalysis(null)
     setBrief(null)
+    forgetSentQuestions()
     try {
       window.sessionStorage.removeItem(SESSION_KEY)
     } catch {
@@ -385,25 +396,41 @@ export function useBriefSession() {
   const answer = useCallback(
     async (
       answerText: string,
-      target: { decision_id?: string | null; contradiction_id?: string | null },
+      target: AnswerTarget,
+      options: { quiet?: boolean } = {},
     ): Promise<AnswerResult | null> => {
       if (!analysis) return null
-      const key = target.decision_id ?? target.contradiction_id ?? 'answer'
+      const key = target.decision_id ?? target.contradiction_id ?? target.item_id ?? 'answer'
       setBusyAnswerKey(key)
       try {
         const result = await recordAnswer(analysis.analysis_id, {
           answer: answerText,
           decision_id: target.decision_id,
           contradiction_id: target.contradiction_id,
+          item_id: target.item_id,
         })
         await applyAnalysis(result.analysis)
-        if (result.settled) pushNotice('success', 'Saved. That question is settled.')
+        if (result.settled && !options.quiet)
+          pushNotice('success', 'Saved. That question is settled.')
         return result
       } catch (err) {
         reportFailure(err)
         return null
       } finally {
         setBusyAnswerKey(null)
+      }
+    },
+    [analysis, applyAnalysis, pushNotice, reportFailure],
+  )
+
+  const changeType = useCallback(
+    async (projectType: ProjectType) => {
+      if (!analysis) return
+      try {
+        await applyAnalysis(await changeProjectType(analysis.analysis_id, projectType))
+        pushNotice('success', 'Project type changed. The questions are updated.')
+      } catch (err) {
+        reportFailure(err)
       }
     },
     [analysis, applyAnalysis, pushNotice, reportFailure],
@@ -454,6 +481,7 @@ export function useBriefSession() {
     approveAllConfirmed,
     edit,
     answer,
+    changeType,
     removeSession,
     startNew,
   }

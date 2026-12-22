@@ -32,6 +32,10 @@ class CreateAnalysis(_Body):
     )
 
 
+class ChangeProjectType(_Body):
+    project_type: ProjectType
+
+
 class ReviewItem(_Body):
     review_status: ReviewStatus
     revision: int = Field(description="The item revision you reviewed. Stale ones get 409.")
@@ -56,11 +60,13 @@ class RecordAnswer(_Body):
     answer: Text = Field(max_length=2000, description="The client's words, exactly as given.")
     decision_id: str | None = None
     contradiction_id: str | None = None
+    item_id: str | None = Field(default=None, description="An unclear item that was asked about.")
 
     @model_validator(mode="after")
     def _one_target(self) -> "RecordAnswer":
-        if (self.decision_id is None) == (self.contradiction_id is None):
-            raise ValueError("give exactly one of decision_id and contradiction_id")
+        targets = (self.decision_id, self.contradiction_id, self.item_id)
+        if sum(target is not None for target in targets) != 1:
+            raise ValueError("give exactly one of decision_id, contradiction_id and item_id")
         return self
 
 

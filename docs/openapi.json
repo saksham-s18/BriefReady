@@ -169,6 +169,66 @@
           }
         }
       },
+      "patch": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "Correct the project type",
+        "operationId": "change_project_type_api_v1_analyses__analysis_id__patch",
+        "parameters": [
+          {
+            "name": "analysis_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Analysis Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeProjectType"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Analysis"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        }
+      },
       "delete": {
         "tags": [
           "analyses"
@@ -953,6 +1013,25 @@
           "evidence"
         ],
         "title": "BriefEntry"
+      },
+      "ChangeProjectType": {
+        "properties": {
+          "project_type": {
+            "type": "string",
+            "enum": [
+              "website",
+              "branding",
+              "web_app"
+            ],
+            "title": "Project Type"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "project_type"
+        ],
+        "title": "ChangeProjectType"
       },
       "ContradictionStatement": {
         "properties": {
@@ -1884,6 +1963,17 @@
               }
             ],
             "title": "Contradiction Id"
+          },
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
           }
         },
         "type": "object",
@@ -1896,7 +1986,7 @@
           "impacts"
         ],
         "title": "Question",
-        "description": "Exactly one of ``decision_id`` and ``contradiction_id`` is set."
+        "description": "Exactly one of ``decision_id``, ``contradiction_id`` and ``item_id`` is set."
       },
       "Readiness": {
         "properties": {
@@ -1987,6 +2077,18 @@
               }
             ],
             "title": "Contradiction Id"
+          },
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id",
+            "description": "An unclear item that was asked about."
           }
         },
         "additionalProperties": false,
@@ -2259,6 +2361,17 @@
               }
             ],
             "title": "Contradiction Id"
+          },
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
           },
           "added_at": {
             "type": "string",

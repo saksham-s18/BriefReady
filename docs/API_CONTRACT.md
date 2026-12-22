@@ -122,7 +122,8 @@ Response `200 OK` (shortened: one of five items, long lists left out):
 | `DELETE /api/v1/analyses/{id}` | - | `204` |
 | `POST /api/v1/analyses/{id}/items/{item_id}/review` | `{ review_status, revision, note? }` with `PENDING`, `APPROVED`, `REJECTED` or `NEEDS_REVISION` | Analysis |
 | `PATCH /api/v1/analyses/{id}/items/{item_id}` | `{ revision, title?, description? }` | Analysis |
-| `POST /api/v1/analyses/{id}/answers` | `{ answer, decision_id }` or `{ answer, contradiction_id }` | `{ settled, reason, analysis }` |
+| `PATCH /api/v1/analyses/{id}` | `{ project_type }` | The analysis with that type's decisions and questions. No model is called |
+| `POST /api/v1/analyses/{id}/answers` | `{ answer }` plus exactly one of `decision_id`, `contradiction_id`, `item_id` | `{ settled, reason, analysis }` |
 | `GET /api/v1/analyses/{id}/brief` | - | The brief as data and as `markdown`. Only confirmed **and** approved items appear as agreed. |
 | `GET /api/v1/samples` | - | `{ samples: [{ id, title, project_type, brief }] }` |
 | `GET /api/v1/rules` | - | `{ project_types: [{ project_type, rule_count, rules }], firewall_rules: [{ id, name, resolution }] }` |

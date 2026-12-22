@@ -107,7 +107,7 @@ def _markdown(brief: Brief) -> str:
             notes = entry.notes or [
                 "Marked for revision."
                 if entry.reason == "needs_revision"
-                else "Supported by the client's words, waiting for your approval."
+                else "Supported by the client's words, not approved yet."
             ]
             lines += [f"  - {_text(note)}" for note in notes]
     if brief.contradictions:

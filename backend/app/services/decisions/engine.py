@@ -3,8 +3,9 @@
 import re
 from collections.abc import Sequence
 
-from app.schemas.analysis import Decision, DecisionStatus, Question
+from app.schemas.analysis import Decision, DecisionStatus, Item, Question
 from app.services.decisions.catalogue import CATALOGUE, DecisionRule
+from app.services.decisions.clarify import item_questions
 from app.services.decisions.signals import Signal
 from app.services.validation.contradictions import Contradiction
 from app.services.validation.firewall import evidence_at
@@ -158,9 +159,11 @@ def _is_number_word(text: str) -> bool:
 
 
 def build_questions(
-    decisions: Sequence[Decision], contradictions: Sequence[Contradiction]
+    decisions: Sequence[Decision],
+    contradictions: Sequence[Contradiction],
+    items: Sequence[Item] = (),
 ) -> list[Question]:
-    """Contradictions first, then open decisions by priority and catalogue order."""
+    """Contradictions first, then open decisions and unclear items by priority."""
     drafts: list[dict] = []
     covered: set[str] = set()
     for contradiction in contradictions:
@@ -191,10 +194,11 @@ def build_questions(
                 "decision_id": decision.id,
             }
         )
+    drafts += item_questions(items, decisions)
+    drafts.sort(key=lambda draft: _PRIORITY_ORDER[draft["priority"]])  # stable
+    targets = ("contradiction_id", "decision_id", "item_id")
     return [
-        Question(
-            id=f"q-{draft.get('contradiction_id') or draft['decision_id']}", rank=rank, **draft
-        )
+        Question(id=f"q-{next(draft[t] for t in targets if t in draft)}", rank=rank, **draft)
         for rank, draft in enumerate(drafts, start=1)
     ]
 

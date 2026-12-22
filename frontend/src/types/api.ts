@@ -16,20 +16,14 @@ export type RequirementKind =
   | 'other'
 export type Responsibility = 'client' | 'freelancer' | 'unspecified'
 export type SourceKind =
-  | 'CLIENT_QUOTE'
-  | 'CLIENT_RESPONSE'
-  | 'AI_SUGGESTION'
-  | 'HUMAN_EDIT'
-  | 'SYSTEM_DERIVED'
+  'CLIENT_QUOTE' | 'CLIENT_RESPONSE' | 'AI_SUGGESTION' | 'HUMAN_EDIT' | 'SYSTEM_DERIVED'
 export type Priority = 'critical' | 'high' | 'medium'
 export type Impact = 'scope' | 'timeline' | 'cost' | 'quality' | 'legal'
 export type DecisionStatus = 'RESOLVED' | 'UNCLEAR' | 'MISSING' | 'NOT_APPLICABLE'
 export type ProjectType = 'website' | 'branding' | 'web_app'
 export type ReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'NEEDS_REVISION'
 export type ReadinessState =
-  | 'NOT_READY_TO_QUOTE'
-  | 'READY_FOR_PRELIMINARY_ESTIMATION'
-  | 'READY_FOR_CONFIRMED_SCOPING'
+  'NOT_READY_TO_QUOTE' | 'READY_FOR_PRELIMINARY_ESTIMATION' | 'READY_FOR_CONFIRMED_SCOPING'
 
 export interface HealthResponse {
   status: 'ok'
@@ -78,6 +72,7 @@ export interface Question {
   impacts: Impact[]
   decision_id: string | null
   contradiction_id: string | null
+  item_id: string | null
 }
 
 export interface SourceText {
@@ -87,6 +82,7 @@ export interface SourceText {
   verification: 'PASTED_REQUEST' | 'FREELANCER_REPORTED'
   decision_id: string | null
   contradiction_id: string | null
+  item_id: string | null
   added_at: string
 }
 

@@ -1,13 +1,14 @@
 import { useId, useState } from 'react'
 
+import type { AnswerTarget } from '../hooks/useBriefSession'
+import { curly } from '../lib/format'
 import type { AnswerResult } from '../types/api'
 
-export interface AnswerTarget {
-  decision_id?: string | null
-  contradiction_id?: string | null
-}
-
-export type OnAnswer = (text: string, target: AnswerTarget) => Promise<AnswerResult | null>
+export type OnAnswer = (
+  text: string,
+  target: AnswerTarget,
+  options?: { quiet?: boolean },
+) => Promise<AnswerResult | null>
 
 /** Records the client's reply. It becomes a new source and goes through the same checks. */
 export function AnswerForm({
@@ -52,7 +53,7 @@ export function AnswerForm({
       </div>
       {problem && (
         <p className="notice" role="status">
-          Saved, but this is still open. {problem}
+          Saved, but this is still open. {curly(problem)}
         </p>
       )}
     </form>

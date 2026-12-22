@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { curly, entryName } from '../lib/format'
 import type { Analysis, Item, ReviewStatus } from '../types/api'
 import { AnswerForm, type OnAnswer } from './AnswerForm'
 import type { ActiveSpan } from './MessageSheet'
@@ -16,6 +17,8 @@ interface ScopeStepProps {
   onEdit: (id: string, revision: number, title: string, description: string) => Promise<boolean>
   onApproveAll: () => void
   onAnswer: OnAnswer
+  onAsk: (questionId: string) => void
+  onNext: () => void
 }
 
 export function ScopeStep(props: ScopeStepProps) {
@@ -74,7 +77,7 @@ export function ScopeStep(props: ScopeStepProps) {
             {waiting > 1 && (
               <button
                 type="button"
-                className="btn"
+                className="btn btn-main"
                 disabled={props.bulkApproving}
                 onClick={props.onApproveAll}
               >
@@ -98,9 +101,20 @@ export function ScopeStep(props: ScopeStepProps) {
           ))}
         </section>
       )}
+
+      <div className="next">
+        <button type="button" className="btn" onClick={props.onNext}>
+          {analysis.questions.length > 0
+            ? `Next: ask the client (${analysis.questions.length})`
+            : 'Next: see the brief'}
+        </button>
+      </div>
     </>
   )
 }
+
+/** Naming a party only makes sense for work. "$5,000: the client provides this" does not. */
+const NO_OWNER = ['budget', 'payment', 'timeline']
 
 const STATE: Record<ReviewStatus, string> = {
   PENDING: '',
@@ -111,26 +125,28 @@ const STATE: Record<ReviewStatus, string> = {
 
 function ItemRow({
   item,
+  analysis,
   activeItemId,
   busyItemId,
   onSelectItem,
   onReview,
   onEdit,
+  onAsk,
 }: ScopeStepProps & { item: Item }) {
   const [editing, setEditing] = useState(false)
   const [title, setTitle] = useState(item.title)
   const busy = busyItemId === item.id
   const confirmed = item.classification === 'CONFIRMED'
   const status = item.review.status
-  const name = item.topic ? `${item.topic}: ${item.title}` : item.title
+  const question = analysis.questions.find((q) => q.item_id === item.id)
+  const name = entryName(item)
   const set = (next: ReviewStatus) => void onReview(item.id, next, item.revision)
 
   async function save(event: React.FormEvent) {
     event.preventDefault()
     if (!title.trim()) return
-    // The old description may contradict the new title, so the title stands alone.
-    const description = title.trim() === item.title ? item.description : ''
-    if (await onEdit(item.id, item.revision, title.trim(), description)) setEditing(false)
+    // The AI's description is dropped: the freelancer's wording is judged on its own.
+    if (await onEdit(item.id, item.revision, title.trim(), '')) setEditing(false)
   }
 
   return (
@@ -166,14 +182,28 @@ function ItemRow({
       ) : (
         <div className="item-top">
           <h3>{name}</h3>
-          <span className={`state${status === 'APPROVED' ? ' yes' : ' soft'}`}>
-            {STATE[status]}
-          </span>
+          {confirmed && status === 'PENDING' ? (
+            <button
+              type="button"
+              className="btn"
+              aria-label={`Approve: ${name}`}
+              disabled={busy}
+              onClick={() => set('APPROVED')}
+            >
+              Approve
+            </button>
+          ) : (
+            <span className={`state${status === 'APPROVED' ? ' yes' : ' soft'}`}>
+              {STATE[status]}
+            </span>
+          )}
         </div>
       )}
 
       {item.excluded && <p className="small">The client does not want this.</p>}
-      {item.responsibility === 'client' && <p className="small">The client provides this.</p>}
+      {item.responsibility === 'client' && !NO_OWNER.includes(item.kind) && (
+        <p className="small">The client provides this.</p>
+      )}
 
       {item.evidence.length > 0 ? (
         item.evidence.map((e) => (
@@ -188,19 +218,19 @@ function ItemRow({
       {item.evidence.length > 0 &&
         item.findings.map((f) => (
           <p key={`${f.rule_id}-${f.trigger}`} className="why">
-            {f.explanation}
+            {curly(f.explanation)}
           </p>
         ))}
+      {hiddenCause(item) && (
+        <p className="why small">
+          The AI described it as “{item.description}” Choose Reword and save to drop that.
+        </p>
+      )}
 
       <div className="row">
-        {confirmed && status !== 'APPROVED' && (
-          <button
-            type="button"
-            className="btn btn-main"
-            disabled={busy}
-            onClick={() => set('APPROVED')}
-          >
-            Approve
+        {question && (
+          <button type="button" className="link" onClick={() => onAsk(question.id)}>
+            Record their answer
           </button>
         )}
         {status === 'PENDING' ? (
@@ -224,29 +254,39 @@ function ItemRow({
             Reword
           </button>
         )}
+        <details>
+          <summary className="small">
+            {item.findings.length > 0
+              ? `Failed ${item.findings.length} of ${item.findings.length + item.rules_passed.length} checks`
+              : `Passed all ${item.rules_passed.length} checks`}
+          </summary>
+          {item.findings.length > 0 ? (
+            <ul className="small">
+              {item.findings.map((f) => (
+                <li key={`${f.rule_id}-${f.trigger}`}>
+                  <b>{f.rule_id}</b> Expected: {f.rule_name.toLowerCase()}. {f.resolution}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="small">
+              The quote was found word for word, and no negation, condition, vague word, wrong
+              amount or conflict was detected. Checks: {item.rules_passed.join(', ')}.
+            </p>
+          )}
+        </details>
       </div>
-
-      <details>
-        <summary className="small">
-          {item.findings.length > 0
-            ? `Why: failed ${item.findings.length} of ${item.findings.length + item.rules_passed.length} checks`
-            : `Why: passed all ${item.rules_passed.length} checks`}
-        </summary>
-        {item.findings.length > 0 ? (
-          <ul className="small">
-            {item.findings.map((f) => (
-              <li key={`${f.rule_id}-${f.trigger}`}>
-                <b>{f.rule_id}</b> Expected: {f.rule_name.toLowerCase()}. {f.resolution}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="small">
-            The quote was found word for word, and no negation, condition, vague word, wrong amount
-            or conflict was detected. Checks: {item.rules_passed.join(', ')}.
-          </p>
-        )}
-      </details>
     </article>
+  )
+}
+
+/** An item can fail because of the AI's description, which is not shown anywhere else. */
+function hiddenCause(item: Item): boolean {
+  const said = `${item.title} ${item.evidence.map((e) => e.context).join(' ')}`.toLowerCase()
+  return (
+    item.classification === 'UNCLEAR' &&
+    item.evidence.length > 0 &&
+    item.description.trim() !== '' &&
+    item.findings.some((f) => f.trigger !== '' && !said.includes(f.trigger.toLowerCase()))
   )
 }

@@ -15,7 +15,8 @@ To generate TypeScript types: `npx openapi-typescript ../docs/openapi.json -o sr
 | Reload the page | `GET /api/v1/analyses/{id}` |
 | Approve, reject or flag an item | `POST /api/v1/analyses/{id}/items/{item_id}/review` with `{ review_status, revision, note? }` |
 | Change the wording | `PATCH /api/v1/analyses/{id}/items/{item_id}` with `{ revision, title?, description? }` |
-| Record what the client answered | `POST /api/v1/analyses/{id}/answers` with `{ answer, decision_id }` or `{ answer, contradiction_id }` |
+| Record what the client answered | `POST /api/v1/analyses/{id}/answers` with `{ answer }` and the `decision_id`, `contradiction_id` or `item_id` of the question |
+| Correct the project type | `PATCH /api/v1/analyses/{id}` with `{ project_type }` |
 | Export | `GET /api/v1/analyses/{id}/brief` |
 | Forget everything | `DELETE /api/v1/analyses/{id}` |
 
