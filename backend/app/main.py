@@ -4,6 +4,8 @@ import logging
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from pydantic import SecretStr
 
 from app import __version__
 from app.api.errors import install_error_handlers
@@ -11,15 +13,21 @@ from app.api.middleware import (
     BodyLimitMiddleware,
     RateLimitMiddleware,
     RequestContextMiddleware,
+    SecurityHeadersMiddleware,
 )
 from app.api.routes import analyses, health
 from app.core.config import Settings, get_settings
 from app.services.analyses import AnalysisService
 from app.services.llm.base import ExtractionProvider, ProviderError
 from app.services.llm.compatible_provider import PROVIDER_DEFAULTS, CompatibleProvider
+from app.services.llm.fallback import FallbackProvider
 from app.services.llm.fixture import FixtureProvider
 from app.services.llm.openai_provider import OpenAIProvider
 from app.services.sessions import SessionStore
+
+
+def _named_key(settings: Settings, source: str) -> SecretStr | None:
+    return {"gemini": settings.gemini_api_key, "groq": settings.groq_api_key}.get(source)
 
 
 def build_provider(settings: Settings) -> ExtractionProvider | None:
@@ -37,13 +45,10 @@ def build_provider(settings: Settings) -> ExtractionProvider | None:
             max_output_tokens=settings.llm_max_output_tokens,
         )
     default_base_url, default_model = PROVIDER_DEFAULTS[settings.llm_provider]
-    if settings.llm_provider != "ollama" and settings.llm_api_key is None:
+    secret = settings.llm_api_key or _named_key(settings, settings.llm_provider)
+    if secret is None and settings.llm_provider != "ollama":
         return None
-    api_key = (
-        settings.llm_api_key.get_secret_value()
-        if settings.llm_api_key is not None
-        else "ollama"
-    )
+    api_key = secret.get_secret_value() if secret is not None else "ollama"
     model = (
         settings.llm_model
         if "llm_model" in settings.model_fields_set and settings.llm_model.strip()
@@ -61,6 +66,36 @@ def build_provider(settings: Settings) -> ExtractionProvider | None:
     )
 
 
+def build_providers(settings: Settings) -> list[ExtractionProvider]:
+    """The configured provider, then its backup if one is chosen and has its own key.
+
+    They split the time limit. The first gets one attempt, since asking another company beats
+    asking the same one again.
+    """
+    source = settings.llm_backup_provider
+    secret = _named_key(settings, source) if source else None
+    if source is None or secret is None or source == settings.llm_provider:
+        primary = build_provider(settings)
+        return [primary] if primary else []
+    half = settings.llm_timeout_seconds / 2
+    primary = build_provider(
+        settings.model_copy(update={"llm_timeout_seconds": half, "llm_max_retries": 0})
+    )
+    if primary is None or settings.llm_provider == "fixture":
+        return [primary] if primary else []
+    base_url, model = PROVIDER_DEFAULTS[source]
+    backup = CompatibleProvider.create(
+        source=source,
+        api_key=secret.get_secret_value(),
+        base_url=base_url,
+        model=model,
+        timeout=half,
+        retries=settings.llm_max_retries,
+        max_output_tokens=settings.llm_max_output_tokens,
+    )
+    return [primary, backup]
+
+
 def create_app(
     settings: Settings | None = None, provider: ExtractionProvider | None = None
 ) -> FastAPI:
@@ -76,7 +111,11 @@ def create_app(
         openapi_url=None if settings.environment == "production" else "/openapi.json",
     )
 
-    provider = provider or build_provider(settings)
+    if provider is None:
+        providers = build_providers(settings)
+        provider = providers[0] if providers else None
+        if provider and settings.llm_fallback and settings.llm_provider != "fixture":
+            provider = FallbackProvider(*providers)
 
     def get_provider() -> ExtractionProvider:
         if provider is None:
@@ -100,6 +139,7 @@ def create_app(
         trusted_proxies=settings.trusted_proxies,
     )
     app.add_middleware(RequestContextMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -114,6 +154,8 @@ def create_app(
 
     app.include_router(health.router)
     app.include_router(analyses.router)
+    if settings.static_dir:
+        app.mount("/", StaticFiles(directory=settings.static_dir, html=True), name="frontend")
     return app
 
 

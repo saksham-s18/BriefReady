@@ -86,6 +86,19 @@ _REQUEST = re.compile(
     r"(?:to (?:have|see)\s+)?(?:an? |the |some )?(?P<what>[^,.;:!?\n]{3,80})",
     re.IGNORECASE,
 )
+# "Something modern, like Apple" and "our competitor uses Shopify" are references, not requests.
+_REFERENCE = re.compile(
+    r"\b(?:(?<!would )(?<!['’]d )(?<!we )(?<!i )(?<!also )like|similar to|inspired by|"
+    r"competitors?|rivals?)\b",
+    re.IGNORECASE,
+)
+_PRODUCT_WITH = re.compile(
+    r"\b(?:web ?site|site|web ?app|app|platform|portal|store)\b[^,.;:!?\n]{0,60}?"
+    r"\b(?:with|including|featuring)\s+(?P<what>[^.;:!?\n]{3,200})",
+    re.IGNORECASE,
+)
+_LIST_BREAK = re.compile(r"\s*,\s*(?:and\s+)?|\s+and\s+", re.IGNORECASE)
+_ARTICLE = re.compile(r"^(?:an?|the|some|our|my)\s+", re.IGNORECASE)
 _PAGE_LIST = re.compile(r"\bpages?\s*(?::|\(|like|are)[^.;\n]*", re.IGNORECASE)
 _SITE = re.compile(r"\s+(?:web)?site\b", re.IGNORECASE)
 
@@ -150,16 +163,29 @@ def _candidates(analysis: Analysis, clause: Clause):
             yield whole if owned else match.group(), _KINDS.get(name, "feature"), match.start()
     for pattern in TECHNOLOGIES.values():
         match = pattern.search(text, clause.start, clause.end)
-        if match:
+        if match and not _REFERENCE.search(text, clause.start, match.start()):
             any_found = True
             yield match.group(), "technology", match.start()
 
     if any_found:
         return
+    listed = _PRODUCT_WITH.search(whole)
+    if listed and not _REFERENCE.search(whole):
+        position = clause.start + listed.start("what")
+        for part in _LIST_BREAK.split(listed["what"]):
+            if _is_specific(name := _ARTICLE.sub("", part.strip())):
+                yield name, "feature", position
+        return
     for match in _REQUEST.finditer(whole):
-        words = re.findall(r"[^\W\d_]+", match["what"].lower())
-        if any(word not in GENERIC and word not in STOPWORDS for word in words):
+        if _REFERENCE.search(whole, 0, match.start("what")):
+            continue
+        if _is_specific(match["what"]):
             yield match["what"], "other", clause.start + match.start("what")
+
+
+def _is_specific(phrase: str) -> bool:
+    words = re.findall(r"[^\W\d_]+", phrase.lower())
+    return any(word not in GENERIC and word not in STOPWORDS for word in words)
 
 
 def _inside(match: re.Match, other: re.Match) -> bool:

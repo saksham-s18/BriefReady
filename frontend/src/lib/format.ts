@@ -1,193 +1,29 @@
-import type {
-  Meta,
-  Priority,
-  ProjectType,
-  Question,
-  ReadinessState,
-  ReviewStatus,
-  SourceKind,
-} from '../types/api'
+import type { Meta, ProjectType, Question } from '../types/api'
 
 export const PROJECT_TYPE_LABELS: Record<ProjectType, string> = {
   website: 'Website',
-  branding: 'Branding & Design',
-  web_app: 'Small Web App',
+  branding: 'Branding',
+  web_app: 'Web app',
 }
 
-export function sourceLabel(kind: SourceKind): { label: string; className: string } {
-  switch (kind) {
-    case 'CLIENT_QUOTE':
-      return {
-        label: 'CLIENT',
-        className: 'bg-emerald-100 text-emerald-800 ring-emerald-200',
-      }
-    case 'CLIENT_RESPONSE':
-      return {
-        label: 'CLIENT ANSWER',
-        className: 'bg-teal-100 text-teal-800 ring-teal-200',
-      }
-    case 'HUMAN_EDIT':
-      return {
-        label: 'HUMAN EDIT',
-        className: 'bg-amber-100 text-amber-800 ring-amber-200',
-      }
-    case 'AI_SUGGESTION':
-      return {
-        label: 'AI SUGGESTION',
-        className: 'bg-indigo-100 text-indigo-800 ring-indigo-200',
-      }
-    case 'SYSTEM_DERIVED':
-    default:
-      return {
-        label: 'SYSTEM',
-        className: 'bg-slate-100 text-slate-700 ring-slate-200',
-      }
-  }
-}
-
-export function proposalSourceBadge(meta: Meta): {
-  label: string
-  detail: string
-  isOffline: boolean
-} {
-  if (meta.proposal_source.startsWith('sample:')) {
-    const id = meta.proposal_source.slice('sample:'.length)
-    return {
-      label: `Sample replay (${id})`,
-      detail: 'No AI model ran. Replaying bundled sample proposals so you can see the firewall in action.',
-      isOffline: true,
-    }
-  }
-  if (meta.proposal_source === 'offline_rules') {
-    return {
-      label: 'Offline rule extractor',
-      detail: 'No AI model ran. Candidates were extracted locally by deterministic rules.',
-      isOffline: true,
-    }
-  }
-  if (meta.proposal_source === 'openai') {
-    return {
-      label: meta.model ? `OpenAI · ${meta.model}` : 'OpenAI live extraction',
-      detail: 'Proposals drafted by OpenAI (store=False), then verified by deterministic firewall rules.',
-      isOffline: false,
-    }
-  }
-  const providerLabels: Record<string, string> = {
-    gemini: 'Gemini (Free Tier)',
-    groq: 'Groq (Free Tier)',
-    openrouter: 'OpenRouter (Free)',
-    ollama: 'Ollama (Local Free)',
-  }
-  if (meta.proposal_source in providerLabels) {
-    const name = providerLabels[meta.proposal_source]
-    return {
-      label: meta.model ? `${name} · ${meta.model}` : name,
-      detail: `Proposals drafted by ${name}, then verified by deterministic Assumption Firewall rules.`,
-      isOffline: meta.proposal_source === 'ollama',
-    }
-  }
-  return {
-    label: meta.proposal_source,
-    detail: 'Proposals verified by deterministic firewall rules.',
-    isOffline: true,
-  }
-}
-
-export function priorityBadge(priority: Priority | string): {
-  label: string
-  className: string
-} {
-  switch (priority) {
-    case 'critical':
-      return {
-        label: 'High / Critical',
-        className: 'bg-rose-100 text-rose-800 ring-rose-200',
-      }
-    case 'high':
-      return {
-        label: 'High',
-        className: 'bg-amber-100 text-amber-800 ring-amber-200',
-      }
-    case 'medium':
-    default:
-      return {
-        label: 'Medium',
-        className: 'bg-indigo-50 text-indigo-800 ring-indigo-200',
-      }
-  }
-}
-
-export function readinessStyle(state: ReadinessState): {
-  label: string
-  container: string
-  dot: string
-  badge: string
-} {
-  switch (state) {
-    case 'READY_FOR_CONFIRMED_SCOPING':
-      return {
-        label: 'Ready for confirmed scoping',
-        container: 'border-emerald-300 bg-emerald-50/90 text-emerald-950',
-        dot: 'bg-emerald-500',
-        badge: 'bg-emerald-600 text-white',
-      }
-    case 'READY_FOR_PRELIMINARY_ESTIMATION':
-      return {
-        label: 'Preliminary estimate only',
-        container: 'border-amber-300 bg-amber-50/90 text-amber-950',
-        dot: 'bg-amber-500',
-        badge: 'bg-amber-500 text-indigo-950',
-      }
-    case 'NOT_READY_TO_QUOTE':
-    default:
-      return {
-        label: 'Not ready to quote',
-        container: 'border-rose-300 bg-rose-50/90 text-rose-950',
-        dot: 'bg-rose-500',
-        badge: 'bg-rose-600 text-white',
-      }
-  }
-}
-
-export function reviewStatusBadge(status: ReviewStatus): {
-  label: string
-  className: string
-} {
-  switch (status) {
-    case 'APPROVED':
-      return {
-        label: 'Approved',
-        className: 'bg-emerald-600 text-white',
-      }
-    case 'REJECTED':
-      return {
-        label: 'Rejected',
-        className: 'bg-slate-600 text-white',
-      }
-    case 'NEEDS_REVISION':
-      return {
-        label: 'Needs revision',
-        className: 'bg-amber-500 text-white',
-      }
-    case 'PENDING':
-    default:
-      return {
-        label: 'Awaiting review',
-        className: 'bg-slate-100 text-slate-700 ring-1 ring-slate-300',
-      }
-  }
+/** Says plainly which reader produced the suggestions, so nobody mistakes a replay for AI. */
+export function readBy(meta: Meta): string {
+  if (meta.proposal_source.startsWith('sample:')) return 'Prepared example, no AI used'
+  if (meta.proposal_source === 'offline_rules') return 'Read offline, no AI used'
+  const model = (meta.model ?? meta.proposal_source).split('/').pop()
+  return meta.proposal_source === 'groq' ? `Read by ${model} on Groq` : `Read by ${model}`
 }
 
 export function formatTimeRemaining(expiresAtIso: string): string {
   const diffMs = new Date(expiresAtIso).getTime() - Date.now()
-  if (diffMs <= 0) return 'Expired'
+  if (diffMs <= 0) return 'a moment'
   const minutes = Math.ceil(diffMs / 60000)
   if (minutes >= 60) {
     const h = Math.floor(minutes / 60)
     const m = minutes % 60
-    return `${h}h ${m}m left`
+    return m > 0 ? `${h}h ${m}m` : `${h}h`
   }
-  return `${minutes}m left`
+  return `${minutes} min`
 }
 
 export function formatTimestamp(iso: string): string {
@@ -202,28 +38,17 @@ export function formatTimestamp(iso: string): string {
   }
 }
 
-export function formatQuestionsText(questions: Question[]): string {
-  if (questions.length === 0) return 'No open questions remaining.'
-  return questions
-    .map((q) => `${q.rank}. ${q.text}\n   [${q.priority.toUpperCase()} · ${q.impacts.join(', ')}]`)
-    .join('\n\n')
-}
-
-export function formatQuestionsEmail(questions: Question[], projectTypeLabel: string): string {
-  const header = [
+export function formatQuestionsEmail(questions: Question[], projectType: string): string {
+  const project = projectType ? `${projectType.toLowerCase()} project` : 'project'
+  return [
     'Hi,',
     '',
-    `Thanks for sharing the details for your ${projectTypeLabel.toLowerCase()} project! Before I send a fixed quote and schedule, could you quickly clarify the following points?`,
+    `Thanks for the details about your ${project}. Before I quote, could you help me with these questions?`,
     '',
-  ]
-  const body = questions.map((q) => `${q.rank}. ${q.text}`)
-  const footer = [
+    ...questions.map((q) => `${q.rank}. ${q.text}`),
     '',
-    'Once you reply, I will lock in the confirmed scope, timeline, and estimate.',
-    '',
-    'Best,',
-  ]
-  return [...header, ...body, ...footer].join('\n')
+    'Thanks!',
+  ].join('\n')
 }
 
 export async function copyToClipboard(text: string): Promise<boolean> {

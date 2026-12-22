@@ -14,23 +14,22 @@
 
 ### 2.1 Frontend: `frontend/`
 
-React 19, TypeScript, Vite and Tailwind CSS v4. It is a static SPA with no server-side rendering.
+React 19, TypeScript, Vite and plain CSS. It is a static SPA with no server-side rendering.
 
 | Path | Responsibility |
 |---|---|
 | `src/main.tsx` | Mounts the React root. |
-| `src/App.tsx` | Page layout: header, workspace grid and footer. |
-| `src/components/AppHeader.tsx` | Brand and API status. |
-| `src/components/ApiStatus.tsx` | Live backend status based on `GET /health`, with a Retry button. |
-| `src/components/BriefInputPanel.tsx` | Brief textarea. Holds local state only. The Analyze button is disabled in M1. |
-| `src/components/ResultsPanel.tsx` | Empty state for results, plus a short description of how the review flow is designed to work. |
-| `src/components/Panel.tsx` | Shared card container. |
-| `src/hooks/useApiHealth.ts` | Fetches `/health` with a 5 s timeout and abort-on-unmount. Exposes `checking`, `online` and `offline` states. |
-| `src/lib/api.ts` | The only module that talks to the backend. Reads `VITE_API_BASE_URL`. |
+| `src/App.tsx` | Chooses the start page, the waiting screen or the review page. |
+| `src/components/Start.tsx` | Message input, samples and the marked-up example. |
+| `src/components/Review.tsx` | Verdict, the client's message and the three steps. |
+| `src/components/MessageSheet.tsx` | The client's words with marks, linked to scope items. |
+| `src/components/ScopeStep.tsx`, `AskStep.tsx`, `BriefStep.tsx` | Approve items, record answers, export the brief. |
+| `src/hooks/useBriefSession.ts` | Session state and every backend action, including recovery when the server lost the review. |
+| `src/lib/api.ts` | The only module that talks to the backend. Same address in production, `VITE_API_BASE_URL` to override. |
 
 Responsibilities:
 
-- Render input and results, and capture human review decisions (planned).
+- Render input and results, and capture human review decisions.
 - **Never** hold secrets or call an LLM directly. `VITE_*` variables are public by design.
 - Treat the backend as the source of truth for analysis results.
 

@@ -9,17 +9,14 @@ import type {
   Analysis,
   AnswerResult,
   Brief,
-  HealthResponse,
-  ProjectChecklist,
   ProjectType,
   ReviewStatus,
   RulesCatalogueResponse,
   SampleBrief,
 } from '../types/api'
 
-export type { HealthResponse }
-
-const DEFAULT_API_BASE_URL = 'http://localhost:8000'
+// In production the backend serves this page, so the API is on the same origin.
+const DEFAULT_API_BASE_URL = import.meta.env.DEV ? 'http://localhost:8000' : ''
 
 export const API_BASE_URL: string = (
   import.meta.env.VITE_API_BASE_URL?.trim() || DEFAULT_API_BASE_URL
@@ -88,7 +85,7 @@ async function request<T>(
     throw new ApiError(
       0,
       'network_error',
-      `Could not reach the BriefReady API at ${API_BASE_URL}. Make sure the backend is running.`,
+      'Can’t reach the server. Check your connection and try again.',
     )
   }
 
@@ -132,10 +129,6 @@ async function request<T>(
   return payload as unknown as T
 }
 
-export function fetchHealth(signal?: AbortSignal): Promise<HealthResponse> {
-  return request<HealthResponse>('GET', '/health', undefined, signal)
-}
-
 export async function fetchSamples(signal?: AbortSignal): Promise<SampleBrief[]> {
   const data = await request<{ samples: SampleBrief[] }>(
     'GET',
@@ -148,13 +141,6 @@ export async function fetchSamples(signal?: AbortSignal): Promise<SampleBrief[]>
 
 export function fetchRules(signal?: AbortSignal): Promise<RulesCatalogueResponse> {
   return request<RulesCatalogueResponse>('GET', '/api/v1/rules', undefined, signal)
-}
-
-export function fetchProjectRules(
-  projectType: ProjectType,
-  signal?: AbortSignal,
-): Promise<ProjectChecklist> {
-  return request<ProjectChecklist>('GET', `/api/v1/rules/${projectType}`, undefined, signal)
 }
 
 export function createAnalysis(

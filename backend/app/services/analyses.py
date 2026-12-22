@@ -294,6 +294,7 @@ def _meta(extraction: Extraction, duration_ms: int) -> Meta:
     return Meta(
         engine_version=__version__,
         proposal_source=extraction.source,
+        used_fallback=extraction.fallback,
         model=extraction.model,
         prompt_version=extraction.prompt_version,
         prompt_sha256=extraction.prompt_sha256,

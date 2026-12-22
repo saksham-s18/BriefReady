@@ -188,6 +188,7 @@ class TokenUsage(BaseModel):
 class Meta(BaseModel):
     engine_version: str
     proposal_source: str
+    used_fallback: bool = False
     model: str | None
     prompt_version: str | None
     prompt_sha256: str | None

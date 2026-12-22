@@ -1,0 +1,17 @@
+# Render blueprint: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: briefready
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: BRIEFREADY_LLM_PROVIDER
+        value: gemini
+      - key: BRIEFREADY_LLM_BACKUP_PROVIDER
+        value: groq
+      # Render asks for these values; they are never stored in this file.
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
