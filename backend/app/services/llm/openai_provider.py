@@ -74,7 +74,9 @@ class OpenAIProvider:
                         "Your previous reply was not valid JSON matching the required schema "
                         '{"requirements": [...]}. Return only valid JSON matching the schema.'
                     )
-                    logger.info("Retrying OpenAI extraction after invalid output (attempt %d)", attempts)
+                    logger.info(
+                        "Retrying OpenAI extraction after invalid output (attempt %d)", attempts
+                    )
                     continue
                 raise
 
@@ -94,9 +96,7 @@ class OpenAIProvider:
             rejected=rejected + max(0, len(raw) - MAX_PROPOSALS),
         )
 
-    def _request(
-        self, brief: str, project_type: str | None, repair_hint: str | None = None
-    ):
+    def _request(self, brief: str, project_type: str | None, repair_hint: str | None = None):
         schema = openai.lib._pydantic.to_strict_json_schema(_WireRequirements)
         messages = [{"role": "user", "content": user_message(brief, project_type)}]
         if repair_hint:

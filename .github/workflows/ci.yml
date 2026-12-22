@@ -1,0 +1,36 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install --constraint constraints.txt -e ".[dev]"
+      - run: ruff check . && ruff format --check .
+      - run: pytest
+      - run: python scripts/check_example.py && python scripts/export_openapi.py --check
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci && npm run lint
+        working-directory: frontend
+      - run: docker build -t briefready .
+      - run: |
+          docker run -d -p 8000:8000 --name site briefready
+          for _ in $(seq 30); do curl -fs localhost:8000/health && break; sleep 1; done
+          curl -fs localhost:8000/ | grep -q BriefReady

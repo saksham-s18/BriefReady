@@ -24,6 +24,7 @@ class Extraction:
     prompt_version: str | None = None
     prompt_sha256: str | None = None
     usage: Usage = field(default_factory=Usage)
+    fallback: bool = False  # the configured model failed and the offline extractor stepped in
     rejected: int = 0  # proposals dropped because they did not match the schema
 
 
@@ -33,6 +34,7 @@ class ProviderError(Exception):
     def __init__(self, code: str, message: str, status: int = 502) -> None:
         super().__init__(message)
         self.code, self.message, self.status = code, message, status
+        self.retryable = False
 
 
 class ExtractionProvider(Protocol):

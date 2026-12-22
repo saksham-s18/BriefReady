@@ -67,6 +67,7 @@ export async function api<T>(method: string, path: string, body?: unknown, signa
 | Open decision counter | `decision_debt` |
 | Deliverables checklist | `deliverables` |
 | Injection warning | `warnings` |
+| "The AI did not respond" notice | `meta.used_fallback`: the model failed and the offline extractor stepped in |
 | "Sample data" or "offline" badge | `meta.proposal_source`: `sample:<name>`, `offline_rules` or `openai` |
 
 Please show that last badge. Users should know when no AI model read their text.

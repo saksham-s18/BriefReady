@@ -69,7 +69,7 @@ Hand-written rules do not generalise well to these. The suggested next step is a
 
 1. An AI agent that did not see the code wrote and labelled the development set. The first run, before any tuning, gave 26/131 unsupported confirmations. The rules were then tuned on this set.
 2. A second agent, which also did not see the code, wrote set 1. It was scored once. Its failures were then fixed, each with a test in `backend/tests/test_blind_regressions.py`.
-3. The rules were frozen, a third agent wrote set 2 in the same way, and it was scored once. No rule has been changed since. Its failures have been read, so any later change needs a new unseen set.
+3. The rules were frozen, a third agent wrote set 2 in the same way, and it was scored once. One rule has changed since: budgets in different currencies now count as a conflict. That left every number on this page the same. Its failures have been read, so any later change needs a new unseen set.
 
 ## Limits of this evaluation
 

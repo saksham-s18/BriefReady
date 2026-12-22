@@ -12,18 +12,20 @@ You paste in a client brief: an email, call notes or an RFP excerpt. BriefReady 
 |---|---|
 | Backend: analysis, evidence checks, contradictions, missing decisions, review, export, rules explorer | ✅ Implemented and tested |
 | Offline mode with four sample briefs (including the one-sentence bakery demo), no API key needed | ✅ Implemented and tested |
-| OpenAI extraction (with strict JSON schema & one repair retry) | ⚠️ Implemented, tested with simulated responses only. **Not yet run against the live API.** |
-| Frontend: full 3-column evidence-gated workspace, interactive highlights, review/edit/answer flow, brief editor, checklists modal, copy/download/print | ✅ Implemented and built |
+| Gemini extraction, with Groq as backup and an offline fallback | ✅ Run against the live API |
+| OpenAI extraction | ⚠️ Tested with simulated responses only, never against the live API |
+| Frontend: the client's message with marks beside three steps (check the scope, ask the client, send the brief) | ✅ Implemented and tested in Chrome |
+| Deployment: one container for site and API, CI, Render and Heroku files | ✅ Container built and tested locally |
 | Database, accounts, third-party CRM/chat integrations | ⏭️ Intentionally omitted for MVP per architecture spec (in-memory sessions, privacy-first) |
 
-BriefReady reduces unsupported assumptions but does not eliminate them. On its latest test with unseen briefs it wrongly confirmed 20 of 62 unsupported proposals, so a human must check every item. Details: [docs/EVALUATION.md](docs/EVALUATION.md).
+BriefReady reduces unsupported assumptions but does not eliminate them. On its test with unseen briefs it wrongly confirmed 20 of 62 unsupported proposals, so a human must check every item. Details: [docs/EVALUATION.md](docs/EVALUATION.md).
 
 ## Architecture at a glance
 
 ```text
 ┌──────────────────────────┐   HTTP/JSON    ┌───────────────────────────┐
 │ frontend/  (browser)     │ ─────────────▶ │ backend/  (FastAPI)       │
-│ React · TS · Vite · TW   │                │ Pydantic models, settings │
+│ React · TS · Vite        │                │ Pydantic models, settings │
 │ No secrets, ever         │ ◀───────────── │ Holds all secrets         │
 └──────────────────────────┘                └───────────────────────────┘
                                                         │ (optional)
@@ -31,9 +33,9 @@ BriefReady reduces unsupported assumptions but does not eliminate them. On its l
                                                    LLM provider
 ```
 
-- **frontend/** is a static single-page app. It knows only the backend's public URL.
+- **frontend/** is a static single-page app. In production the backend serves it, so both share one address.
 - **backend/** is the only component that holds an API key or calls an LLM. It validates every model output against Pydantic schemas and the source brief before returning it.
-- **docs/**: [API contract](docs/API_CONTRACT.md) · [frontend guide](docs/FRONTEND_INTEGRATION.md) · [architecture](docs/ARCHITECTURE.md) · [firewall rules](docs/FIREWALL_RULES.md) · [evaluation](docs/EVALUATION.md) · [security and limits](docs/SECURITY_AND_LIMITS.md) · [technical audit](docs/TECHNICAL_AUDIT.md)
+- **docs/**: [API contract](docs/API_CONTRACT.md) · [frontend guide](docs/FRONTEND_INTEGRATION.md) · [architecture](docs/ARCHITECTURE.md) · [firewall rules](docs/FIREWALL_RULES.md) · [evaluation](docs/EVALUATION.md) · [security and limits](docs/SECURITY_AND_LIMITS.md) · [technical audit](docs/TECHNICAL_AUDIT.md) · [deployment](docs/DEPLOYMENT.md)
 
 ## Repository layout
 
@@ -54,7 +56,7 @@ BriefReady/
 ├── frontend/
 │   ├── src/
 │   │   ├── components/            # UI components
-│   │   ├── hooks/                 # React hooks (useApiHealth)
+│   │   ├── hooks/                 # session state, dialogs
 │   │   ├── lib/api.ts             # backend client
 │   │   ├── App.tsx
 │   │   └── main.tsx
@@ -109,7 +111,12 @@ All settings are environment variables prefixed with `BRIEFREADY_`. The backend 
 | `BRIEFREADY_CORS_ORIGINS` | `http://localhost:5173` | Comma-separated allowed browser origins |
 | `BRIEFREADY_LLM_PROVIDER` | `fixture` | `fixture` (offline), `gemini` (free tier), `groq` (free tier), `openrouter` (free models), `ollama` (local free, no key), or `openai` |
 | `BRIEFREADY_LLM_API_KEY` | *(unset)* | Needed for hosted providers (`gemini`, `groq`, `openrouter`, `openai`). Not needed for `fixture` or `ollama`. |
-| `BRIEFREADY_LLM_MODEL` | *(per provider)* | Default: `gemini-3-flash-preview` (gemini; fast alt: `gemini-flash-lite-latest`), `llama-3.3-70b-versatile` (groq), `meta-llama/llama-3.3-70b-instruct:free` (openrouter), `llama3.2` (ollama), `gpt-5.4-mini` (openai) |
+| `GEMINI_API_KEY` | *(unset)* | Accepted instead of `BRIEFREADY_LLM_API_KEY` when the provider is `gemini` |
+| `BRIEFREADY_LLM_BACKUP_PROVIDER` | *(unset)* | `groq` or `gemini`. Asked only when the main provider fails; it then receives the brief too |
+| `GROQ_API_KEY` | *(unset)* | Key for `groq`, as main provider or backup |
+| `BRIEFREADY_LLM_FALLBACK` | `true` | Use the offline extractor when the model fails, and say so in the result |
+| `BRIEFREADY_STATIC_DIR` | *(unset)* | Folder with the built frontend to serve at `/` (set in the Docker image) |
+| `BRIEFREADY_LLM_MODEL` | *(per provider)* | Default: `gemini-3-flash-preview` (gemini; fast alt: `gemini-flash-lite-latest`), `openai/gpt-oss-120b` (groq), `meta-llama/llama-3.3-70b-instruct:free` (openrouter), `llama3.2` (ollama), `gpt-5.4-mini` (openai) |
 | `BRIEFREADY_LLM_BASE_URL` | *(per provider)* | Optional override for custom OpenAI-compatible endpoints or remote Ollama |
 
 Limits and timeouts are listed in [backend/.env.example](backend/.env.example).
@@ -164,7 +171,14 @@ npm run preview               # serve the production build locally
 
 1. Terminal 1: start the backend (`uvicorn app.main:app --reload --port 8000` in `backend/`).
 2. Terminal 2: start the frontend (`npm run dev` in `frontend/`).
-3. Open <http://localhost:5173>. The header shows **API online** when the frontend can reach `GET /health`, or **API unreachable** with a Retry button when it can't.
+3. Open <http://localhost:5173>.
+
+Or run the deployed form, the site and API in one container, on <http://localhost:8000>:
+
+```bash
+docker build -t briefready .
+docker run --rm -p 8000:8000 --env-file backend/.env briefready
+```
 
 ## Security notes
 

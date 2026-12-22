@@ -43,6 +43,7 @@ _PARTIAL = re.compile(
     r"\b(?:extra|additional|another|more|other|further|first|last|each|every|plus|(?<!each )(?<!all )of the|of our)\s*$",
     re.IGNORECASE,
 )
+_DOLLARS = frozenset(("$", "USD", "CAD", "AUD", "NZD", "SGD", "HKD"))
 # Comparing is pairwise; a real brief never repeats one subject this often.
 _MAX_COMPARED = 60
 _FEATURES = word_list(
@@ -303,11 +304,18 @@ def _conflict(a: Fact, b: Fact) -> bool:
     p, q = a.quantity, b.quantity
     if p.date and q.date:
         return _dates_differ(p.date, q.date)
-    if (p.kind, p.unit) != (q.kind, q.unit):
+    if p.kind == q.kind == "money" and p.unit != q.unit and not _maybe_same_currency(p, q):
+        return True
+    if (p.kind, p.unit) != (q.kind, q.unit) and not p.kind == q.kind == "money":
         return p.kind == q.kind == "duration" and _days(p) != _days(q) and _far_apart(p, q)
     low_a, high_a = _interval(p)
     low_b, high_b = _interval(q)
     return high_a < low_b or high_b < low_a
+
+
+def _maybe_same_currency(p: Quantity, q: Quantity) -> bool:
+    """A bare "$" may be any dollar, so it does not contradict one that is spelled out."""
+    return "$" in (p.unit, q.unit) and {p.unit, q.unit} <= _DOLLARS
 
 
 def _interval(q: Quantity) -> tuple[float, float]:

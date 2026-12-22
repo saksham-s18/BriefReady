@@ -5,12 +5,13 @@ import json
 import httpx2
 import openai
 import pytest
+from fastapi.testclient import TestClient
 
 from app.core.config import Settings
 from app.main import build_provider, create_app
 from app.services.llm.base import ProviderError
 from app.services.llm.compatible_provider import PROVIDER_DEFAULTS, CompatibleProvider
-from fastapi.testclient import TestClient
+from app.services.llm.fixture import FixtureProvider
 
 GOOD = {
     "title": "Contact form",
@@ -96,3 +97,30 @@ def test_hosted_free_provider_without_key_returns_503() -> None:
     client = TestClient(app)
     res = client.post("/api/v1/analyses", json={"brief": "We need a website."})
     assert (res.status_code, res.json()["code"]) == (503, "provider_not_configured")
+
+
+def test_gemini_accepts_its_usual_key_name(clean_env) -> None:
+    clean_env.setenv("GEMINI_API_KEY", "placeholder-not-real")
+    provider = build_provider(Settings(_env_file=None, llm_provider="gemini"))
+    assert isinstance(provider, CompatibleProvider)
+    assert provider._client.api_key == "placeholder-not-real"
+
+
+def test_the_briefready_key_wins_over_the_gemini_one(clean_env) -> None:
+    clean_env.setenv("GEMINI_API_KEY", "placeholder-other")
+    settings = Settings(_env_file=None, llm_provider="gemini", llm_api_key="placeholder-main")
+    assert build_provider(settings)._client.api_key == "placeholder-main"
+
+
+def test_a_gemini_key_alone_changes_nothing(clean_env) -> None:
+    """Client text goes to Google only when the provider is chosen, never because a key exists."""
+    clean_env.setenv("GEMINI_API_KEY", "placeholder-not-real")
+    assert isinstance(build_provider(Settings(_env_file=None)), FixtureProvider)
+    assert build_provider(Settings(_env_file=None, llm_provider="groq")) is None
+
+
+def test_gemini_key_is_blank_or_masked(clean_env) -> None:
+    clean_env.setenv("GEMINI_API_KEY", "  ")
+    assert build_provider(Settings(_env_file=None, llm_provider="gemini")) is None
+    clean_env.setenv("GEMINI_API_KEY", "placeholder-not-real")
+    assert "placeholder-not-real" not in repr(Settings(_env_file=None))

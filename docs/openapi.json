@@ -1593,6 +1593,11 @@
             "type": "string",
             "title": "Proposal Source"
           },
+          "used_fallback": {
+            "type": "boolean",
+            "title": "Used Fallback",
+            "default": false
+          },
           "model": {
             "anyOf": [
               {

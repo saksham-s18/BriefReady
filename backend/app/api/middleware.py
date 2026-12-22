@@ -59,6 +59,43 @@ class RequestContextMiddleware:
             await send_error(send_with_id, scope, 500, "internal_error", "Something went wrong.")
 
 
+_CSP = (
+    "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; "
+    "form-action 'self'; frame-ancestors 'none'"
+)
+
+
+class SecurityHeadersMiddleware:
+    """Browser protections, plus caching that never leaves visitors on an old build."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        path = scope["path"]
+        extra = [
+            (b"x-content-type-options", b"nosniff"),
+            (b"referrer-policy", b"no-referrer"),
+        ]
+        if path != "/docs":  # the API docs page loads its script from a CDN
+            extra.append((b"content-security-policy", _CSP.encode()))
+
+        async def send_with_headers(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                if path.startswith("/assets/") and message["status"] == 200:
+                    cache = b"public, max-age=31536000, immutable"
+                else:
+                    cache = b"no-store" if path.startswith("/api/") else b"no-cache"
+                headers = [*message.get("headers", []), *extra, (b"cache-control", cache)]
+                message = {**message, "headers": headers}
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
+
+
 class BodyLimitMiddleware:
     """Refuse large bodies, counting bytes so a missing or false Content-Length is no way in."""
 
@@ -127,7 +164,8 @@ class RateLimitMiddleware:
     def _client(self, scope: Scope) -> str:
         """The nearest address that is not a trusted proxy. Others can forge the header."""
         address = (scope.get("client") or ("unknown", 0))[0]
-        if address not in self.trusted:
+        any_proxy = "*" in self.trusted
+        if not any_proxy and address not in self.trusted:
             return address
         forwarded = [
             part.strip()

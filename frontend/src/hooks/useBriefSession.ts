@@ -23,6 +23,8 @@ import type {
 } from '../types/api'
 
 const SESSION_KEY = 'briefready_active_analysis_id'
+const TEXT_KEY = 'briefready_last_text'
+const SAMPLE_ATTEMPTS = 5
 
 export interface Notice {
   id: number
@@ -34,34 +36,34 @@ export function describeApiError(error: unknown): string {
   if (error instanceof ApiError) {
     switch (error.code) {
       case 'analysis_not_found':
-        return 'This analysis expired or the server restarted. Paste your brief to analyse again.'
+        return 'This review is no longer on the server. Your message is still here, so you can check it again.'
       case 'stale_revision':
-        return 'This item changed since you loaded it. Refreshing the latest state — please review again.'
+        return 'This item changed in the meantime. The latest version is now shown.'
       case 'item_not_confirmed':
-        return 'Only items confirmed by client evidence can be approved.'
+        return 'Only items backed by the client’s words can be approved.'
       case 'too_many_answers':
-        return 'Maximum number of answers reached for this analysis. Start a new brief.'
+        return 'This review has reached its limit of 50 answers. Start a new brief to continue.'
       case 'body_too_large':
-        return 'The request is too large. Shorten the client brief and try again.'
+        return 'The message is too long. Shorten it and try again.'
       case 'rate_limited':
         return error.retryAfter
-          ? `Too many analyses in a minute. Wait ${error.retryAfter}s and try again.`
-          : 'Too many analyses in a minute. Please wait a moment and try again.'
+          ? `Too many messages in one minute. Try again in ${error.retryAfter} seconds.`
+          : 'Too many messages in one minute. Try again shortly.'
       case 'provider_not_configured':
-        return 'The configured LLM provider is missing BRIEFREADY_LLM_API_KEY in backend/.env.'
+        return 'The AI model is not set up on this server. The site owner needs to add its key.'
       case 'provider_timeout':
-        return 'The AI provider took too long to respond. Your text is preserved — try again.'
+        return 'The AI model took too long. Try again.'
       case 'provider_busy':
       case 'busy':
-        return 'The server is busy right now. Wait a moment and retry.'
+        return 'The server is busy. Try again in a moment.'
       case 'provider_refused':
-        return 'The AI provider declined to process this request.'
+        return 'The AI model declined to read this message.'
       case 'provider_invalid_output':
-        return 'The AI provider returned unusable JSON even after a repair retry. Try again.'
+        return 'The AI model’s answer was unusable. Try again.'
       case 'internal_error':
         return error.requestId
-          ? `Unexpected server error (request ID: ${error.requestId}).`
-          : 'Unexpected server error.'
+          ? `Something failed on the server. Try again. Reference: ${error.requestId}`
+          : 'Something failed on the server. Try again.'
       default:
         return error.message
     }
@@ -77,12 +79,20 @@ function readSavedAnalysisId(): string | null {
   }
 }
 
+function readLastText(): string {
+  try {
+    return window.sessionStorage.getItem(TEXT_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
 export function useBriefSession() {
   const [analysis, setAnalysis] = useState<Analysis | null>(null)
   const [brief, setBrief] = useState<Brief | null>(null)
   const [samples, setSamples] = useState<SampleBrief[]>([])
   const [rules, setRules] = useState<RulesCatalogueResponse | null>(null)
-  const [loadingSamples, setLoadingSamples] = useState(true)
+  const [lastText, setLastText] = useState(readLastText)
   const [loadingRules, setLoadingRules] = useState(false)
   const [analyzing, setAnalyzing] = useState(false)
   const [restoring, setRestoring] = useState(() => readSavedAnalysisId() !== null)
@@ -97,7 +107,7 @@ export function useBriefSession() {
 
   const pushNotice = useCallback((tone: Notice['tone'], message: string) => {
     const id = ++noticeCounter.current
-    setNotices((prev) => [...prev.slice(-3), { id, tone, message }])
+    setNotices([{ id, tone, message }]) // only the latest, so it never covers the page
     window.setTimeout(() => {
       setNotices((prev) => prev.filter((item) => item.id !== id))
     }, 4500)
@@ -106,6 +116,38 @@ export function useBriefSession() {
   const dismissNotice = useCallback((id: number) => {
     setNotices((prev) => prev.filter((item) => item.id !== id))
   }, [])
+
+  const forgetSession = useCallback(() => {
+    setAnalysis(null)
+    setBrief(null)
+    try {
+      window.sessionStorage.removeItem(SESSION_KEY)
+    } catch {
+      // ignore
+    }
+  }, [])
+
+  const forgetText = useCallback(() => {
+    setLastText('')
+    try {
+      window.sessionStorage.removeItem(TEXT_KEY)
+    } catch {
+      // ignore
+    }
+  }, [])
+
+  /** When the server has lost the review, go back to the start page with the text filled in. */
+  const reportFailure = useCallback(
+    (err: unknown) => {
+      if (err instanceof ApiError && err.code === 'analysis_not_found') {
+        forgetSession()
+        setError(err)
+      } else {
+        pushNotice('error', describeApiError(err))
+      }
+    },
+    [forgetSession, pushNotice],
+  )
 
   const syncBrief = useCallback(async (analysisId: string, signal?: AbortSignal) => {
     try {
@@ -135,16 +177,18 @@ export function useBriefSession() {
     const controller = new AbortController()
     let active = true
 
-    fetchSamples(controller.signal)
-      .then((list) => {
+    // A sleeping server can need up to a minute to start, so keep trying quietly.
+    const loadSamples = async (attempt = 1): Promise<void> => {
+      try {
+        const list = await fetchSamples(controller.signal)
         if (active) setSamples(list)
-      })
-      .catch(() => {
-        // Handled gracefully when empty / backend offline.
-      })
-      .finally(() => {
-        if (active) setLoadingSamples(false)
-      })
+      } catch {
+        if (!active || attempt === SAMPLE_ATTEMPTS) return
+        await new Promise((resolve) => window.setTimeout(resolve, attempt * 3000))
+        if (active) await loadSamples(attempt + 1)
+      }
+    }
+    void loadSamples()
 
     const savedId = readSavedAnalysisId()
 
@@ -162,9 +206,7 @@ export function useBriefSession() {
           } catch {
             // ignore
           }
-          if (err instanceof ApiError && err.code !== 'analysis_not_found') {
-            setError(err)
-          }
+          if (err instanceof Error) setError(err)
         })
         .finally(() => {
           if (active) setRestoring(false)
@@ -190,18 +232,6 @@ export function useBriefSession() {
     }
   }, [rules, loadingRules, pushNotice])
 
-  const reloadSamples = useCallback(async () => {
-    setLoadingSamples(true)
-    try {
-      const list = await fetchSamples()
-      setSamples(list)
-    } catch {
-      // Keep empty list.
-    } finally {
-      setLoadingSamples(false)
-    }
-  }, [])
-
   const analyze = useCallback(
     async (briefText: string, projectType: ProjectType | null): Promise<boolean> => {
       if (analyzing) return false
@@ -210,18 +240,21 @@ export function useBriefSession() {
       abortRef.current = controller
       setAnalyzing(true)
       setError(null)
+      setLastText(briefText)
+      try {
+        window.sessionStorage.setItem(TEXT_KEY, briefText)
+      } catch {
+        // Storage can be blocked; the text is then only kept in memory.
+      }
       try {
         const result = await createAnalysis(briefText, projectType, controller.signal)
         await applyAnalysis(result, controller.signal)
-        pushNotice('success', `Analysed ${result.items.length} requirement candidates.`)
         return true
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') {
-          pushNotice('info', 'Analysis cancelled.')
           return false
         }
         setError(err instanceof Error ? err : new Error(describeApiError(err)))
-        pushNotice('error', describeApiError(err))
         return false
       } finally {
         if (abortRef.current === controller) {
@@ -230,7 +263,7 @@ export function useBriefSession() {
         setAnalyzing(false)
       }
     },
-    [analyzing, applyAnalysis, pushNotice],
+    [analyzing, applyAnalysis],
   )
 
   const cancelAnalysis = useCallback(() => {
@@ -243,20 +276,14 @@ export function useBriefSession() {
     try {
       const fresh = await getAnalysis(analysis.analysis_id)
       await applyAnalysis(fresh)
-      pushNotice('info', 'Synced latest state from backend.')
     } catch (err) {
       if (err instanceof ApiError && err.code === 'analysis_not_found') {
-        setAnalysis(null)
-        setBrief(null)
-        try {
-          window.sessionStorage.removeItem(SESSION_KEY)
-        } catch {
-          // ignore
-        }
+        reportFailure(err)
+        return
       }
       pushNotice('error', describeApiError(err))
     }
-  }, [analysis, applyAnalysis, pushNotice])
+  }, [analysis, applyAnalysis, pushNotice, reportFailure])
 
   const review = useCallback(
     async (itemId: string, reviewStatus: ReviewStatus, revision: number, note?: string | null) => {
@@ -271,25 +298,25 @@ export function useBriefSession() {
         await applyAnalysis(updated)
         const label =
           reviewStatus === 'APPROVED'
-            ? 'Approved'
+            ? 'Approved.'
             : reviewStatus === 'REJECTED'
-              ? 'Rejected'
+              ? 'Left out of the brief.'
               : reviewStatus === 'NEEDS_REVISION'
-                ? 'Flagged for revision'
-                : 'Reset to pending'
-        pushNotice('success', `${label} · brief updated.`)
+                ? 'Marked for rewording.'
+                : 'Undone.'
+        pushNotice('success', label)
         return true
       } catch (err) {
         if (err instanceof ApiError && err.code === 'stale_revision') {
           await refreshAnalysis()
         }
-        pushNotice('error', describeApiError(err))
+        reportFailure(err)
         return false
       } finally {
         setBusyItemId(null)
       }
     },
-    [analysis, applyAnalysis, pushNotice, refreshAnalysis],
+    [analysis, applyAnalysis, pushNotice, refreshAnalysis, reportFailure],
   )
 
   const approveAllConfirmed = useCallback(async () => {
@@ -312,14 +339,14 @@ export function useBriefSession() {
         approved += 1
       }
       await applyAnalysis(latest)
-      pushNotice('success', `Approved ${approved} confirmed ${approved === 1 ? 'item' : 'items'}.`)
+      pushNotice('success', `Approved ${approved} ${approved === 1 ? 'item' : 'items'}.`)
     } catch (err) {
-      await applyAnalysis(latest)
-      pushNotice('error', describeApiError(err))
+      if (approved > 0) await applyAnalysis(latest)
+      reportFailure(err)
     } finally {
       setBulkApproving(false)
     }
-  }, [analysis, bulkApproving, applyAnalysis, pushNotice])
+  }, [analysis, bulkApproving, applyAnalysis, pushNotice, reportFailure])
 
   const edit = useCallback(
     async (itemId: string, revision: number, title: string, description: string) => {
@@ -336,23 +363,23 @@ export function useBriefSession() {
         if (nextItem && nextItem.classification === 'UNCLEAR') {
           pushNotice(
             'warning',
-            'Wording saved — firewall flagged the updated text as UNCLEAR. Any prior approval was revoked.',
+            'Saved, but the client’s words don’t support this wording, so it is now unclear.',
           )
         } else {
-          pushNotice('success', 'Wording updated and re-checked by the firewall.')
+          pushNotice('success', 'Saved. The client’s words support this wording.')
         }
         return true
       } catch (err) {
         if (err instanceof ApiError && err.code === 'stale_revision') {
           await refreshAnalysis()
         }
-        pushNotice('error', describeApiError(err))
+        reportFailure(err)
         return false
       } finally {
         setBusyItemId(null)
       }
     },
-    [analysis, applyAnalysis, pushNotice, refreshAnalysis],
+    [analysis, applyAnalysis, pushNotice, refreshAnalysis, reportFailure],
   )
 
   const answer = useCallback(
@@ -370,56 +397,45 @@ export function useBriefSession() {
           contradiction_id: target.contradiction_id,
         })
         await applyAnalysis(result.analysis)
-        pushNotice(result.settled ? 'success' : 'warning', result.reason)
+        if (result.settled) pushNotice('success', 'Saved. That question is settled.')
         return result
       } catch (err) {
-        pushNotice('error', describeApiError(err))
+        reportFailure(err)
         return null
       } finally {
         setBusyAnswerKey(null)
       }
     },
-    [analysis, applyAnalysis, pushNotice],
+    [analysis, applyAnalysis, pushNotice, reportFailure],
   )
 
   const removeSession = useCallback(async () => {
     if (!analysis) return
     try {
       await deleteAnalysis(analysis.analysis_id)
-      pushNotice('info', 'Analysis deleted from server memory.')
+      pushNotice('info', 'Deleted.')
     } catch (err) {
       if (!(err instanceof ApiError && err.code === 'analysis_not_found')) {
         pushNotice('error', describeApiError(err))
       }
     } finally {
-      setAnalysis(null)
-      setBrief(null)
+      forgetSession()
+      forgetText()
       setError(null)
-      try {
-        window.sessionStorage.removeItem(SESSION_KEY)
-      } catch {
-        // ignore
-      }
     }
-  }, [analysis, pushNotice])
+  }, [analysis, forgetSession, forgetText, pushNotice])
 
   const startNew = useCallback(() => {
-    setAnalysis(null)
-    setBrief(null)
+    forgetSession()
+    forgetText()
     setError(null)
-    try {
-      window.sessionStorage.removeItem(SESSION_KEY)
-    } catch {
-      // ignore
-    }
-  }, [])
+  }, [forgetSession, forgetText])
 
   return {
     analysis,
     brief,
     samples,
     rules,
-    loadingSamples,
     loadingRules,
     analyzing,
     restoring,
@@ -430,12 +446,10 @@ export function useBriefSession() {
     notices,
     dismissNotice,
     pushNotice,
-    clearError: () => setError(null),
+    lastText,
     loadRules,
-    reloadSamples,
     analyze,
     cancelAnalysis,
-    refreshAnalysis,
     review,
     approveAllConfirmed,
     edit,

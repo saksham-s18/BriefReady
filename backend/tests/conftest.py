@@ -13,7 +13,7 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
     import os
 
     for key in list(os.environ):
-        if key.startswith("BRIEFREADY_"):
+        if key.startswith("BRIEFREADY_") or key in ("GEMINI_API_KEY", "GROQ_API_KEY"):
             monkeypatch.delenv(key, raising=False)
     return monkeypatch
 

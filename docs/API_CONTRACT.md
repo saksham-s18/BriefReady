@@ -106,7 +106,7 @@ Response `200 OK` (shortened: one of five items, long lists left out):
   "deliverables": [],
   "warnings": [],
   "audit_log": [],
-  "meta": { "proposal_source": "offline_rules", "model": null, "offset_unit": "utf-16" }
+  "meta": { "proposal_source": "offline_rules", "used_fallback": false, "model": null, "offset_unit": "utf-16" }
 }
 ```
 

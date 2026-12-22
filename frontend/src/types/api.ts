@@ -187,6 +187,7 @@ export interface TokenUsage {
 export interface Meta {
   engine_version: string
   proposal_source: string
+  used_fallback: boolean
   model: string | null
   prompt_version: string | null
   prompt_sha256: string | null
