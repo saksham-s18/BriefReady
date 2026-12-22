@@ -10,6 +10,7 @@
 | `/health` | `GET` | ✅ **Implemented** |
 | `/api/v1/analyses` and below | `POST`, `GET`, `PATCH`, `DELETE` | ✅ **Implemented** |
 | `/api/v1/samples` | `GET` | ✅ **Implemented** |
+| `/api/v1/rules` and `/api/v1/rules/{project_type}` | `GET` | ✅ **Implemented** |
 
 When `BRIEFREADY_ENVIRONMENT` is not `production`, the server also serves the machine-readable schema at `/openapi.json` and interactive docs at `/docs`. Treat this document as the human-readable contract. If the two disagree, the running server's `/openapi.json` reflects what is actually implemented.
 
@@ -124,6 +125,8 @@ Response `200 OK` (shortened: one of five items, long lists left out):
 | `POST /api/v1/analyses/{id}/answers` | `{ answer, decision_id }` or `{ answer, contradiction_id }` | `{ settled, reason, analysis }` |
 | `GET /api/v1/analyses/{id}/brief` | - | The brief as data and as `markdown`. Only confirmed **and** approved items appear as agreed. |
 | `GET /api/v1/samples` | - | `{ samples: [{ id, title, project_type, brief }] }` |
+| `GET /api/v1/rules` | - | `{ project_types: [{ project_type, rule_count, rules }], firewall_rules: [{ id, name, resolution }] }` |
+| `GET /api/v1/rules/{project_type}` | - | `{ project_type, rule_count, rules }` (404 `project_type_not_found` for unknown type) |
 
 ### Errors
 

@@ -529,6 +529,89 @@
           }
         }
       }
+    },
+    "/api/v1/rules": {
+      "get": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "All project-type checklists and firewall rules",
+        "operationId": "list_rules_api_v1_rules_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesCatalogueResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rules/{project_type}": {
+      "get": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "Checklist rules for one project type",
+        "operationId": "get_project_rules_api_v1_rules__project_type__get",
+        "parameters": [
+          {
+            "name": "project_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Type"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectChecklist"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1290,6 +1373,29 @@
         "title": "Finding",
         "description": "One firewall rule that stopped a requirement from being confirmed."
       },
+      "FirewallRuleInfo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "resolution": {
+            "type": "string",
+            "title": "Resolution"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "resolution"
+        ],
+        "title": "FirewallRuleInfo"
+      },
       "HealthResponse": {
         "properties": {
           "status": {
@@ -1645,6 +1751,37 @@
         ],
         "title": "OpenEntry"
       },
+      "ProjectChecklist": {
+        "properties": {
+          "project_type": {
+            "type": "string",
+            "enum": [
+              "website",
+              "branding",
+              "web_app"
+            ],
+            "title": "Project Type"
+          },
+          "rule_count": {
+            "type": "integer",
+            "title": "Rule Count"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/RuleDefinition"
+            },
+            "type": "array",
+            "title": "Rules"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project_type",
+          "rule_count",
+          "rules"
+        ],
+        "title": "ProjectChecklist"
+      },
       "ProjectTypeInfo": {
         "properties": {
           "value": {
@@ -1931,6 +2068,95 @@
           "revision"
         ],
         "title": "ReviewItem"
+      },
+      "RuleDefinition": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "priority": {
+            "type": "string",
+            "title": "Priority"
+          },
+          "impacts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Impacts"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "resolution_condition": {
+            "type": "string",
+            "title": "Resolution Condition"
+          },
+          "trigger_text": {
+            "type": "string",
+            "title": "Trigger Text"
+          },
+          "answer_kind": {
+            "type": "string",
+            "title": "Answer Kind"
+          },
+          "conflicts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Conflicts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "priority",
+          "impacts",
+          "explanation",
+          "question",
+          "resolution_condition",
+          "trigger_text",
+          "answer_kind",
+          "conflicts"
+        ],
+        "title": "RuleDefinition",
+        "description": "One checklist rule from a project-type decision catalogue."
+      },
+      "RulesCatalogueResponse": {
+        "properties": {
+          "project_types": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectChecklist"
+            },
+            "type": "array",
+            "title": "Project Types"
+          },
+          "firewall_rules": {
+            "items": {
+              "$ref": "#/components/schemas/FirewallRuleInfo"
+            },
+            "type": "array",
+            "title": "Firewall Rules"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project_types",
+          "firewall_rules"
+        ],
+        "title": "RulesCatalogueResponse"
       },
       "SampleBrief": {
         "properties": {

@@ -148,6 +148,22 @@ def test_transient_failures_are_retried() -> None:
     assert len(calls) == 2
 
 
+def test_malformed_json_gets_one_repair_retry() -> None:
+    calls = []
+
+    def handler(request):
+        calls.append(json.loads(request.content))
+        if len(calls) == 1:
+            return httpx2.Response(200, json=reply(text("not json")))
+        return httpx2.Response(200, json=reply(text({"requirements": [GOOD]})))
+
+    result = provider(handler, retries=0).extract("We need a blog.", "website")
+    assert [p.title for p in result.proposals] == ["Blog"]
+    assert len(calls) == 2
+    assert result.usage.total_tokens == 36
+    assert "valid JSON" in json.dumps(calls[1]["input"])
+
+
 # ---- fixture mode -------------------------------------------------------------------
 
 

@@ -33,10 +33,18 @@ class Settings(BaseSettings):
         default_factory=lambda: ["http://localhost:5173"]
     )
 
-    # "fixture" needs no key and makes no outside calls. "openai" needs llm_api_key.
-    llm_provider: Literal["fixture", "openai"] = "fixture"
-    # Only read in "openai" mode. SecretStr keeps it out of reprs and logs.
+    # Provider options:
+    #   fixture     offline samples + deterministic rule extractor (no key, default)
+    #   gemini      Google AI Studio free tier (needs llm_api_key)
+    #   groq        Groq Cloud free tier (needs llm_api_key)
+    #   openrouter  OpenRouter free models (needs llm_api_key)
+    #   ollama      Local Ollama server (free, no key needed)
+    #   openai      OpenAI Responses API (needs llm_api_key)
+    llm_provider: Literal["fixture", "openai", "gemini", "groq", "openrouter", "ollama"] = "fixture"
+    # Only read for hosted providers. SecretStr keeps it out of reprs and logs.
     llm_api_key: SecretStr | None = None
+    # Optional custom base URL override for OpenAI-compatible providers (e.g. Ollama host).
+    llm_base_url: str | None = None
     llm_model: str = "gpt-5.4-mini"
     llm_timeout_seconds: float = Field(default=60, gt=0, le=600)
     llm_max_retries: int = Field(default=2, ge=0, le=5)

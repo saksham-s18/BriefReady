@@ -1,5 +1,19 @@
 [
   {
+    "id": "website-quick-bakery",
+    "title": "One-sentence bakery request",
+    "project_type": "website",
+    "brief": "Build a modern website quickly for my bakery. It should have payment integration. Maybe a mobile application later.",
+    "proposals": [
+      {"title": "Website for a bakery", "description": "A website for the bakery.", "kind": "deliverable", "evidence_quotes": ["Build a modern website quickly for my bakery."]},
+      {"title": "Payment integration", "description": "The site should have payment integration.", "kind": "feature", "evidence_quotes": ["payment integration"]},
+      {"title": "Modern design", "description": "The site should look modern.", "kind": "other", "evidence_quotes": ["modern"]},
+      {"title": "Quick delivery", "description": "Build the website quickly.", "kind": "timeline", "evidence_quotes": ["quickly"]},
+      {"title": "Mobile application later", "description": "Maybe build a mobile application later.", "kind": "deliverable", "evidence_quotes": ["Maybe a mobile application later."]},
+      {"title": "Stripe checkout", "description": "Payments handled through Stripe.", "kind": "technology", "evidence_quotes": ["payment integration"]}
+    ]
+  },
+  {
     "id": "website-bakery",
     "title": "Bakery website",
     "project_type": "website",

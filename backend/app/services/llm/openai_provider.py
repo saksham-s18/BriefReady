@@ -31,8 +31,17 @@ class _WireRequirements(BaseModel):
 
 
 class OpenAIProvider:
-    def __init__(self, client: openai.OpenAI, model: str, max_output_tokens: int) -> None:
-        self._client, self._model, self._max_output_tokens = client, model, max_output_tokens
+    def __init__(
+        self,
+        client: openai.OpenAI,
+        model: str,
+        max_output_tokens: int,
+        max_repair_retries: int = 1,
+    ) -> None:
+        self._client = client
+        self._model = model
+        self._max_output_tokens = max_output_tokens
+        self._max_repair_retries = max_repair_retries
 
     @classmethod
     def create(
@@ -42,34 +51,61 @@ class OpenAIProvider:
         return cls(client, model, max_output_tokens)
 
     def extract(self, brief: str, project_type: str | None) -> Extraction:
-        response = self._request(brief, project_type)
-        raw = self._read(response)
+        attempts = 0
+        total_usage = Usage()
+        response = None
+        raw = None
+        repair_hint: str | None = None
+        while True:
+            response = self._request(brief, project_type, repair_hint=repair_hint)
+            if response.usage:
+                total_usage = Usage(
+                    total_usage.input_tokens + response.usage.input_tokens,
+                    total_usage.output_tokens + response.usage.output_tokens,
+                    total_usage.total_tokens + response.usage.total_tokens,
+                )
+            try:
+                raw = self._read(response)
+                break
+            except ProviderError as error:
+                if error.code == "provider_invalid_output" and attempts < self._max_repair_retries:
+                    attempts += 1
+                    repair_hint = (
+                        "Your previous reply was not valid JSON matching the required schema "
+                        '{"requirements": [...]}. Return only valid JSON matching the schema.'
+                    )
+                    logger.info("Retrying OpenAI extraction after invalid output (attempt %d)", attempts)
+                    continue
+                raise
+
         proposals, rejected = [], 0
         for entry in raw[:MAX_PROPOSALS]:
             try:
                 proposals.append(ProposedRequirement.model_validate(entry))
             except ValidationError:
                 rejected += 1
-        usage = response.usage
         return Extraction(
             proposals=proposals,
             source="openai",
             model=response.model,
             prompt_version=PROMPT_VERSION,
             prompt_sha256=PROMPT_SHA256,
-            usage=Usage(usage.input_tokens, usage.output_tokens, usage.total_tokens)
-            if usage
-            else Usage(),
+            usage=total_usage,
             rejected=rejected + max(0, len(raw) - MAX_PROPOSALS),
         )
 
-    def _request(self, brief: str, project_type: str | None):
+    def _request(
+        self, brief: str, project_type: str | None, repair_hint: str | None = None
+    ):
         schema = openai.lib._pydantic.to_strict_json_schema(_WireRequirements)
+        messages = [{"role": "user", "content": user_message(brief, project_type)}]
+        if repair_hint:
+            messages.append({"role": "user", "content": repair_hint})
         try:
             return self._client.responses.create(
                 model=self._model,
                 instructions=SYSTEM_PROMPT,
-                input=[{"role": "user", "content": user_message(brief, project_type)}],
+                input=messages,
                 text={
                     "format": {
                         "type": "json_schema",

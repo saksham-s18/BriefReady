@@ -10,11 +10,11 @@ You paste in a client brief: an email, call notes or an RFP excerpt. BriefReady 
 
 | Area | Status |
 |---|---|
-| Backend: analysis, evidence checks, contradictions, missing decisions, review, export | ✅ Implemented and tested |
-| Offline mode with three sample briefs, no API key needed | ✅ Implemented and tested |
-| OpenAI extraction | ⚠️ Implemented, tested with simulated responses only. **Not yet run against the live API.** |
-| Frontend | ⏳ Milestone 1 shell. The **Analyze brief** button is still disabled. |
-| Database, accounts, third-party integrations | ❌ Out of scope for now |
+| Backend: analysis, evidence checks, contradictions, missing decisions, review, export, rules explorer | ✅ Implemented and tested |
+| Offline mode with four sample briefs (including the one-sentence bakery demo), no API key needed | ✅ Implemented and tested |
+| OpenAI extraction (with strict JSON schema & one repair retry) | ⚠️ Implemented, tested with simulated responses only. **Not yet run against the live API.** |
+| Frontend: full 3-column evidence-gated workspace, interactive highlights, review/edit/answer flow, brief editor, checklists modal, copy/download/print | ✅ Implemented and built |
+| Database, accounts, third-party CRM/chat integrations | ⏭️ Intentionally omitted for MVP per architecture spec (in-memory sessions, privacy-first) |
 
 BriefReady reduces unsupported assumptions but does not eliminate them. On its latest test with unseen briefs it wrongly confirmed 20 of 62 unsupported proposals, so a human must check every item. Details: [docs/EVALUATION.md](docs/EVALUATION.md).
 
@@ -107,9 +107,10 @@ All settings are environment variables prefixed with `BRIEFREADY_`. The backend 
 | `BRIEFREADY_ENVIRONMENT` | `development` | `development`, `test` or `production` |
 | `BRIEFREADY_LOG_LEVEL` | `INFO` | Python log level |
 | `BRIEFREADY_CORS_ORIGINS` | `http://localhost:5173` | Comma-separated allowed browser origins |
-| `BRIEFREADY_LLM_PROVIDER` | `fixture` | `fixture` (offline) or `openai` |
-| `BRIEFREADY_LLM_API_KEY` | *(unset)* | Needed only for `openai` |
-| `BRIEFREADY_LLM_MODEL` | `gpt-5.4-mini` | Model for `openai` |
+| `BRIEFREADY_LLM_PROVIDER` | `fixture` | `fixture` (offline), `gemini` (free tier), `groq` (free tier), `openrouter` (free models), `ollama` (local free, no key), or `openai` |
+| `BRIEFREADY_LLM_API_KEY` | *(unset)* | Needed for hosted providers (`gemini`, `groq`, `openrouter`, `openai`). Not needed for `fixture` or `ollama`. |
+| `BRIEFREADY_LLM_MODEL` | *(per provider)* | Default: `gemini-3-flash-preview` (gemini; fast alt: `gemini-flash-lite-latest`), `llama-3.3-70b-versatile` (groq), `meta-llama/llama-3.3-70b-instruct:free` (openrouter), `llama3.2` (ollama), `gpt-5.4-mini` (openai) |
+| `BRIEFREADY_LLM_BASE_URL` | *(per provider)* | Optional override for custom OpenAI-compatible endpoints or remote Ollama |
 
 Limits and timeouts are listed in [backend/.env.example](backend/.env.example).
 

@@ -11,13 +11,19 @@ from app.schemas.requests import (
     CreateAnalysis,
     EditItem,
     ErrorBody,
+    FirewallRuleInfo,
+    ProjectChecklist,
     RecordAnswer,
     ReviewItem,
+    RuleDefinition,
+    RulesCatalogueResponse,
     SampleBrief,
     SampleList,
 )
-from app.services.analyses import AnalysisService
+from app.services.analyses import AnalysisService, WorkflowError
+from app.services.decisions.catalogue import CATALOGUE
 from app.services.llm.fixture import SAMPLES
+from app.services.validation.rules import RULES
 
 
 def _errors(*statuses: int) -> dict:
@@ -102,3 +108,52 @@ def list_samples() -> SampleList:
             for s in SAMPLES
         ]
     )
+
+
+def _to_checklist(project_type: str) -> ProjectChecklist:
+    rules = CATALOGUE[project_type]
+    return ProjectChecklist(
+        project_type=project_type,
+        rule_count=len(rules),
+        rules=[
+            RuleDefinition(
+                id=rule.id,
+                name=rule.name,
+                priority=rule.priority,
+                impacts=list(rule.impacts),
+                explanation=rule.explanation,
+                question=rule.question,
+                resolution_condition=rule.resolution,
+                trigger_text=rule.trigger_text,
+                answer_kind=rule.answer,
+                conflicts=list(rule.conflicts),
+            )
+            for rule in rules
+        ],
+    )
+
+
+@router.get("/rules", summary="All project-type checklists and firewall rules")
+def list_rules() -> RulesCatalogueResponse:
+    return RulesCatalogueResponse(
+        project_types=[_to_checklist(project_type) for project_type in CATALOGUE],
+        firewall_rules=[
+            FirewallRuleInfo(id=rule.id, name=rule.name, resolution=rule.resolution)
+            for rule in RULES.values()
+        ],
+    )
+
+
+@router.get(
+    "/rules/{project_type}",
+    summary="Checklist rules for one project type",
+    responses=_errors(404),
+)
+def get_project_rules(project_type: str) -> ProjectChecklist:
+    if project_type not in CATALOGUE:
+        raise WorkflowError(
+            404,
+            "project_type_not_found",
+            "Unknown project type. Choose website, branding, or web_app.",
+        )
+    return _to_checklist(project_type)

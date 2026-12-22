@@ -75,6 +75,38 @@ class SampleList(BaseModel):
     samples: list[SampleBrief]
 
 
+class RuleDefinition(BaseModel):
+    """One checklist rule from a project-type decision catalogue."""
+
+    id: str
+    name: str
+    priority: str
+    impacts: list[str]
+    explanation: str
+    question: str
+    resolution_condition: str
+    trigger_text: str
+    answer_kind: str
+    conflicts: list[str]
+
+
+class ProjectChecklist(BaseModel):
+    project_type: ProjectType
+    rule_count: int
+    rules: list[RuleDefinition]
+
+
+class FirewallRuleInfo(BaseModel):
+    id: str
+    name: str
+    resolution: str
+
+
+class RulesCatalogueResponse(BaseModel):
+    project_types: list[ProjectChecklist]
+    firewall_rules: list[FirewallRuleInfo]
+
+
 class ErrorBody(BaseModel):
     detail: str | list[dict]
     code: str

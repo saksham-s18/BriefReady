@@ -16,20 +16,45 @@ from app.api.routes import analyses, health
 from app.core.config import Settings, get_settings
 from app.services.analyses import AnalysisService
 from app.services.llm.base import ExtractionProvider, ProviderError
+from app.services.llm.compatible_provider import PROVIDER_DEFAULTS, CompatibleProvider
 from app.services.llm.fixture import FixtureProvider
 from app.services.llm.openai_provider import OpenAIProvider
 from app.services.sessions import SessionStore
 
 
 def build_provider(settings: Settings) -> ExtractionProvider | None:
-    """The configured provider, or None when OpenAI mode has no key."""
+    """The configured provider, or None when a hosted mode has no API key."""
     if settings.llm_provider == "fixture":
         return FixtureProvider()
-    if settings.llm_api_key is None:
+    if settings.llm_provider == "openai":
+        if settings.llm_api_key is None:
+            return None
+        return OpenAIProvider.create(
+            api_key=settings.llm_api_key.get_secret_value(),
+            model=settings.llm_model,
+            timeout=settings.llm_timeout_seconds,
+            retries=settings.llm_max_retries,
+            max_output_tokens=settings.llm_max_output_tokens,
+        )
+    default_base_url, default_model = PROVIDER_DEFAULTS[settings.llm_provider]
+    if settings.llm_provider != "ollama" and settings.llm_api_key is None:
         return None
-    return OpenAIProvider.create(
-        api_key=settings.llm_api_key.get_secret_value(),
-        model=settings.llm_model,
+    api_key = (
+        settings.llm_api_key.get_secret_value()
+        if settings.llm_api_key is not None
+        else "ollama"
+    )
+    model = (
+        settings.llm_model
+        if "llm_model" in settings.model_fields_set and settings.llm_model.strip()
+        else default_model
+    )
+    base_url = (settings.llm_base_url or "").strip() or default_base_url
+    return CompatibleProvider.create(
+        source=settings.llm_provider,
+        api_key=api_key,
+        base_url=base_url,
+        model=model,
         timeout=settings.llm_timeout_seconds,
         retries=settings.llm_max_retries,
         max_output_tokens=settings.llm_max_output_tokens,
