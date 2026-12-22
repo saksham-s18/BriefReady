@@ -1,0 +1,177 @@
+{
+  "dataset": "dataset_blind_2.jsonl",
+  "briefs": 28,
+  "proposals": 138,
+  "briefready": {
+    "all": {
+      "unsupported_confirmation_rate": {
+        "value": 0.323,
+        "n": "20/62"
+      },
+      "confirmed_precision": {
+        "value": 0.677,
+        "n": "42/62"
+      },
+      "confirmed_recall": {
+        "value": 0.553,
+        "n": "42/76"
+      },
+      "false_unclear_rate": {
+        "value": 0.447,
+        "n": "34/76"
+      },
+      "ambiguity_precision": {
+        "value": 0.553,
+        "n": "42/76"
+      },
+      "ambiguity_recall": {
+        "value": 0.677,
+        "n": "42/62"
+      }
+    },
+    "normal": {
+      "unsupported_confirmation_rate": {
+        "value": 0.342,
+        "n": "13/38"
+      },
+      "confirmed_precision": {
+        "value": 0.705,
+        "n": "31/44"
+      },
+      "confirmed_recall": {
+        "value": 0.564,
+        "n": "31/55"
+      },
+      "false_unclear_rate": {
+        "value": 0.436,
+        "n": "24/55"
+      },
+      "ambiguity_precision": {
+        "value": 0.51,
+        "n": "25/49"
+      },
+      "ambiguity_recall": {
+        "value": 0.658,
+        "n": "25/38"
+      }
+    },
+    "adversarial": {
+      "unsupported_confirmation_rate": {
+        "value": 0.292,
+        "n": "7/24"
+      },
+      "confirmed_precision": {
+        "value": 0.611,
+        "n": "11/18"
+      },
+      "confirmed_recall": {
+        "value": 0.524,
+        "n": "11/21"
+      },
+      "false_unclear_rate": {
+        "value": 0.476,
+        "n": "10/21"
+      },
+      "ambiguity_precision": {
+        "value": 0.63,
+        "n": "17/27"
+      },
+      "ambiguity_recall": {
+        "value": 0.708,
+        "n": "17/24"
+      }
+    }
+  },
+  "baseline_accept_every_proposal": {
+    "unsupported_confirmation_rate": {
+      "value": 1.0,
+      "n": "62/62"
+    },
+    "confirmed_precision": {
+      "value": 0.551,
+      "n": "76/138"
+    },
+    "confirmed_recall": {
+      "value": 1.0,
+      "n": "76/76"
+    },
+    "false_unclear_rate": {
+      "value": 0.0,
+      "n": "0/76"
+    },
+    "ambiguity_precision": {
+      "value": null,
+      "n": "0/0"
+    },
+    "ambiguity_recall": {
+      "value": 0.0,
+      "n": "0/62"
+    }
+  },
+  "baseline_quote_check_only": {
+    "unsupported_confirmation_rate": {
+      "value": 0.984,
+      "n": "61/62"
+    },
+    "confirmed_precision": {
+      "value": 0.555,
+      "n": "76/137"
+    },
+    "confirmed_recall": {
+      "value": 1.0,
+      "n": "76/76"
+    },
+    "false_unclear_rate": {
+      "value": 0.0,
+      "n": "0/76"
+    },
+    "ambiguity_precision": {
+      "value": 1.0,
+      "n": "1/1"
+    },
+    "ambiguity_recall": {
+      "value": 0.016,
+      "n": "1/62"
+    }
+  },
+  "missing_decisions": {
+    "precision": {
+      "value": 0.498,
+      "n": "110/221"
+    },
+    "recall": {
+      "value": 0.924,
+      "n": "110/119"
+    }
+  },
+  "contradictions": {
+    "precision": {
+      "value": 0.0,
+      "n": "0/1"
+    },
+    "recall": {
+      "value": 0.0,
+      "n": "0/6"
+    }
+  },
+  "evidence_span_validity": {
+    "value": 1.0,
+    "n": "284/284"
+  },
+  "project_type_inference": {
+    "value": 0.786,
+    "n": "22/28"
+  },
+  "end_to_end_success": {
+    "value": 1.0,
+    "n": "28/28"
+  },
+  "stable_over_5_runs": {
+    "value": 1.0,
+    "n": "28/28"
+  },
+  "offline_latency_ms": {
+    "median": 8.8,
+    "p95": 13.5
+  }
+}

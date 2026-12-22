@@ -1,0 +1,2074 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "BriefReady API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Liveness check",
+        "description": "Report that the API process is up. Performs no external calls.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analyses": {
+      "post": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "Analyse a client request",
+        "operationId": "create_analysis_api_v1_analyses_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAnalysis"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Analysis"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Content Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analyses/{analysis_id}": {
+      "get": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "Read an analysis",
+        "operationId": "get_analysis_api_v1_analyses__analysis_id__get",
+        "parameters": [
+          {
+            "name": "analysis_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Analysis Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Analysis"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "Delete it now",
+        "operationId": "delete_analysis_api_v1_analyses__analysis_id__delete",
+        "parameters": [
+          {
+            "name": "analysis_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Analysis Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/v1/analyses/{analysis_id}/items/{item_id}/review": {
+      "post": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "Approve, reject or flag a requirement",
+        "operationId": "review_item_api_v1_analyses__analysis_id__items__item_id__review_post",
+        "parameters": [
+          {
+            "name": "analysis_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Analysis Id"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewItem"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Analysis"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        }
+      }
+    },
+    "/api/v1/analyses/{analysis_id}/items/{item_id}": {
+      "patch": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "Change the wording of a requirement",
+        "operationId": "edit_item_api_v1_analyses__analysis_id__items__item_id__patch",
+        "parameters": [
+          {
+            "name": "analysis_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Analysis Id"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditItem"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Analysis"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        }
+      }
+    },
+    "/api/v1/analyses/{analysis_id}/answers": {
+      "post": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "Record what the client answered",
+        "operationId": "record_answer_api_v1_analyses__analysis_id__answers_post",
+        "parameters": [
+          {
+            "name": "analysis_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Analysis Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordAnswer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        }
+      }
+    },
+    "/api/v1/analyses/{analysis_id}/brief": {
+      "get": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "Export the safe brief",
+        "operationId": "get_brief_api_v1_analyses__analysis_id__brief_get",
+        "parameters": [
+          {
+            "name": "analysis_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Analysis Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Brief"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/v1/samples": {
+      "get": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "Sample requests for demos",
+        "operationId": "list_samples_api_v1_samples_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SampleList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Analysis": {
+        "properties": {
+          "analysis_id": {
+            "type": "string",
+            "title": "Analysis Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "project_type": {
+            "$ref": "#/components/schemas/ProjectTypeInfo"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceText"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "contradictions": {
+            "items": {
+              "$ref": "#/components/schemas/ContradictionView"
+            },
+            "type": "array",
+            "title": "Contradictions"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/Decision"
+            },
+            "type": "array",
+            "title": "Decisions"
+          },
+          "decision_debt": {
+            "$ref": "#/components/schemas/DecisionDebt"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/Question"
+            },
+            "type": "array",
+            "title": "Questions"
+          },
+          "readiness": {
+            "$ref": "#/components/schemas/Readiness"
+          },
+          "deliverables": {
+            "items": {
+              "$ref": "#/components/schemas/Deliverable"
+            },
+            "type": "array",
+            "title": "Deliverables"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/AnalysisWarning"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "audit_log": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEvent"
+            },
+            "type": "array",
+            "title": "Audit Log"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "analysis_id",
+          "created_at",
+          "expires_at",
+          "project_type",
+          "sources",
+          "items",
+          "contradictions",
+          "decisions",
+          "decision_debt",
+          "questions",
+          "readiness",
+          "deliverables",
+          "warnings",
+          "audit_log",
+          "meta"
+        ],
+        "title": "Analysis"
+      },
+      "AnalysisWarning": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "const": "possible_prompt_injection",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "evidence"
+        ],
+        "title": "AnalysisWarning"
+      },
+      "AnswerResult": {
+        "properties": {
+          "settled": {
+            "type": "boolean",
+            "title": "Settled"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "analysis": {
+            "$ref": "#/components/schemas/Analysis"
+          }
+        },
+        "type": "object",
+        "required": [
+          "settled",
+          "reason",
+          "analysis"
+        ],
+        "title": "AnswerResult"
+      },
+      "AuditEvent": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "actor": {
+            "type": "string",
+            "enum": [
+              "freelancer",
+              "system"
+            ],
+            "title": "Actor"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "actor",
+          "type",
+          "detail"
+        ],
+        "title": "AuditEvent"
+      },
+      "Brief": {
+        "properties": {
+          "analysis_id": {
+            "type": "string",
+            "title": "Analysis Id"
+          },
+          "is_final": {
+            "type": "boolean",
+            "title": "Is Final"
+          },
+          "readiness": {
+            "$ref": "#/components/schemas/Readiness"
+          },
+          "confirmed": {
+            "items": {
+              "$ref": "#/components/schemas/BriefEntry"
+            },
+            "type": "array",
+            "title": "Confirmed"
+          },
+          "excluded": {
+            "items": {
+              "$ref": "#/components/schemas/BriefEntry"
+            },
+            "type": "array",
+            "title": "Excluded"
+          },
+          "to_be_confirmed": {
+            "items": {
+              "$ref": "#/components/schemas/OpenEntry"
+            },
+            "type": "array",
+            "title": "To Be Confirmed"
+          },
+          "contradictions": {
+            "items": {
+              "$ref": "#/components/schemas/ContradictionView"
+            },
+            "type": "array",
+            "title": "Contradictions"
+          },
+          "open_questions": {
+            "items": {
+              "$ref": "#/components/schemas/Question"
+            },
+            "type": "array",
+            "title": "Open Questions"
+          },
+          "markdown": {
+            "type": "string",
+            "title": "Markdown"
+          }
+        },
+        "type": "object",
+        "required": [
+          "analysis_id",
+          "is_final",
+          "readiness",
+          "confirmed",
+          "excluded",
+          "to_be_confirmed",
+          "contradictions",
+          "open_questions",
+          "markdown"
+        ],
+        "title": "Brief",
+        "description": "The export. ``confirmed`` and ``excluded`` hold only confirmed *and* approved items."
+      },
+      "BriefEntry": {
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "title": "Item Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "feature",
+              "deliverable",
+              "technology",
+              "content",
+              "budget",
+              "payment",
+              "timeline",
+              "support",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "responsibility": {
+            "type": "string",
+            "enum": [
+              "client",
+              "freelancer",
+              "unspecified"
+            ],
+            "title": "Responsibility"
+          },
+          "source_type": {
+            "type": "string",
+            "enum": [
+              "CLIENT_QUOTE",
+              "CLIENT_RESPONSE",
+              "AI_SUGGESTION",
+              "HUMAN_EDIT",
+              "SYSTEM_DERIVED"
+            ],
+            "title": "Source Type"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_id",
+          "title",
+          "topic",
+          "kind",
+          "responsibility",
+          "source_type",
+          "evidence"
+        ],
+        "title": "BriefEntry"
+      },
+      "ContradictionStatement": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote"
+          },
+          "start": {
+            "type": "integer",
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "title": "End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_id",
+          "quote",
+          "start",
+          "end"
+        ],
+        "title": "ContradictionStatement"
+      },
+      "ContradictionView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "rule_id": {
+            "type": "string",
+            "const": "CON-01",
+            "title": "Rule Id",
+            "default": "CON-01"
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/ContradictionStatement"
+            },
+            "type": "array",
+            "title": "Statements"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "subject",
+          "statements",
+          "explanation",
+          "question"
+        ],
+        "title": "ContradictionView"
+      },
+      "CreateAnalysis": {
+        "properties": {
+          "brief": {
+            "type": "string",
+            "title": "Brief",
+            "description": "The client's request, exactly as received."
+          },
+          "project_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "website",
+                  "branding",
+                  "web_app"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Type",
+            "description": "Leave out to let the backend infer it."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "brief"
+        ],
+        "title": "CreateAnalysis"
+      },
+      "Decision": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "medium"
+            ],
+            "title": "Priority"
+          },
+          "impacts": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "scope",
+                "timeline",
+                "cost",
+                "quality",
+                "legal"
+              ]
+            },
+            "type": "array",
+            "title": "Impacts"
+          },
+          "trigger": {
+            "type": "string",
+            "title": "Trigger"
+          },
+          "resolution_condition": {
+            "type": "string",
+            "title": "Resolution Condition"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "RESOLVED",
+              "UNCLEAR",
+              "MISSING",
+              "NOT_APPLICABLE"
+            ],
+            "title": "Status"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "explanation",
+          "priority",
+          "impacts",
+          "trigger",
+          "resolution_condition",
+          "status",
+          "evidence",
+          "question"
+        ],
+        "title": "Decision",
+        "description": "One thing that must be settled before scoping, and whether the client settled it."
+      },
+      "DecisionDebt": {
+        "properties": {
+          "critical": {
+            "type": "integer",
+            "title": "Critical"
+          },
+          "high": {
+            "type": "integer",
+            "title": "High"
+          },
+          "medium": {
+            "type": "integer",
+            "title": "Medium"
+          },
+          "resolved": {
+            "type": "integer",
+            "title": "Resolved"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "critical",
+          "high",
+          "medium",
+          "resolved",
+          "total"
+        ],
+        "title": "DecisionDebt",
+        "description": "How many relevant decisions are still open, by priority. Deliberately not a score."
+      },
+      "Deliverable": {
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "title": "Item Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED",
+              "TO_BE_CONFIRMED"
+            ],
+            "title": "Status"
+          },
+          "review_status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED",
+              "NEEDS_REVISION"
+            ],
+            "title": "Review Status"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_id",
+          "title",
+          "status",
+          "review_status",
+          "evidence"
+        ],
+        "title": "Deliverable"
+      },
+      "EditItem": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision"
+        ],
+        "title": "EditItem"
+      },
+      "ErrorBody": {
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Detail"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail",
+          "code",
+          "request_id"
+        ],
+        "title": "ErrorBody"
+      },
+      "Evidence": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote"
+          },
+          "start": {
+            "type": "integer",
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "title": "End"
+          },
+          "exact": {
+            "type": "boolean",
+            "title": "Exact"
+          },
+          "context": {
+            "type": "string",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_id",
+          "quote",
+          "start",
+          "end",
+          "exact",
+          "context"
+        ],
+        "title": "Evidence",
+        "description": "An excerpt of a source. ``source.text.slice(start, end) === quote`` in JavaScript."
+      },
+      "Finding": {
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "title": "Rule Id"
+          },
+          "rule_name": {
+            "type": "string",
+            "title": "Rule Name"
+          },
+          "trigger": {
+            "type": "string",
+            "title": "Trigger"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "resulting_status": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED",
+              "UNCLEAR"
+            ],
+            "title": "Resulting Status"
+          },
+          "resolution": {
+            "type": "string",
+            "title": "Resolution"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule_id",
+          "rule_name",
+          "trigger",
+          "explanation",
+          "resulting_status",
+          "resolution"
+        ],
+        "title": "Finding",
+        "description": "One firewall rule that stopped a requirement from being confirmed."
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "environment": {
+            "type": "string",
+            "title": "Environment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "service",
+          "version",
+          "environment"
+        ],
+        "title": "HealthResponse"
+      },
+      "Item": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "supported",
+              "needs_review"
+            ],
+            "title": "Status"
+          },
+          "validation_notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Validation Notes"
+          },
+          "classification": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED",
+              "UNCLEAR"
+            ],
+            "title": "Classification"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "feature",
+              "deliverable",
+              "technology",
+              "content",
+              "budget",
+              "payment",
+              "timeline",
+              "support",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "excluded": {
+            "type": "boolean",
+            "title": "Excluded"
+          },
+          "responsibility": {
+            "type": "string",
+            "enum": [
+              "client",
+              "freelancer",
+              "unspecified"
+            ],
+            "title": "Responsibility"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          },
+          "source_type": {
+            "type": "string",
+            "enum": [
+              "CLIENT_QUOTE",
+              "CLIENT_RESPONSE",
+              "AI_SUGGESTION",
+              "HUMAN_EDIT",
+              "SYSTEM_DERIVED"
+            ],
+            "title": "Source Type"
+          },
+          "wording_source": {
+            "type": "string",
+            "enum": [
+              "CLIENT_QUOTE",
+              "CLIENT_RESPONSE",
+              "AI_SUGGESTION",
+              "HUMAN_EDIT",
+              "SYSTEM_DERIVED"
+            ],
+            "title": "Wording Source"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "type": "array",
+            "title": "Findings"
+          },
+          "rules_passed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rules Passed"
+          },
+          "related_decision_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Related Decision Ids"
+          },
+          "review": {
+            "$ref": "#/components/schemas/Review"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "description",
+          "evidence",
+          "status",
+          "validation_notes",
+          "classification",
+          "kind",
+          "excluded",
+          "responsibility",
+          "topic",
+          "source_type",
+          "wording_source",
+          "findings",
+          "rules_passed",
+          "related_decision_ids",
+          "review",
+          "revision"
+        ],
+        "title": "Item",
+        "description": "One requirement. ``classification`` is the backend's verdict, ``review`` is the human's."
+      },
+      "Meta": {
+        "properties": {
+          "engine_version": {
+            "type": "string",
+            "title": "Engine Version"
+          },
+          "proposal_source": {
+            "type": "string",
+            "title": "Proposal Source"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          },
+          "prompt_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Sha256"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/TokenUsage"
+          },
+          "rejected_proposals": {
+            "type": "integer",
+            "title": "Rejected Proposals"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "title": "Duration Ms"
+          },
+          "offset_unit": {
+            "type": "string",
+            "const": "utf-16",
+            "title": "Offset Unit",
+            "default": "utf-16"
+          }
+        },
+        "type": "object",
+        "required": [
+          "engine_version",
+          "proposal_source",
+          "model",
+          "prompt_version",
+          "prompt_sha256",
+          "usage",
+          "rejected_proposals",
+          "duration_ms"
+        ],
+        "title": "Meta"
+      },
+      "OpenEntry": {
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "title": "Item Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "feature",
+              "deliverable",
+              "technology",
+              "content",
+              "budget",
+              "payment",
+              "timeline",
+              "support",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "responsibility": {
+            "type": "string",
+            "enum": [
+              "client",
+              "freelancer",
+              "unspecified"
+            ],
+            "title": "Responsibility"
+          },
+          "source_type": {
+            "type": "string",
+            "enum": [
+              "CLIENT_QUOTE",
+              "CLIENT_RESPONSE",
+              "AI_SUGGESTION",
+              "HUMAN_EDIT",
+              "SYSTEM_DERIVED"
+            ],
+            "title": "Source Type"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "awaiting_review",
+              "unclear",
+              "needs_revision"
+            ],
+            "title": "Reason"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_id",
+          "title",
+          "topic",
+          "kind",
+          "responsibility",
+          "source_type",
+          "evidence",
+          "reason",
+          "notes"
+        ],
+        "title": "OpenEntry"
+      },
+      "ProjectTypeInfo": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "website",
+                  "branding",
+                  "web_app"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "user_selected",
+              "inferred",
+              "unknown"
+            ],
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "source"
+        ],
+        "title": "ProjectTypeInfo"
+      },
+      "Question": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "rank": {
+            "type": "integer",
+            "title": "Rank"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "medium"
+            ],
+            "title": "Priority"
+          },
+          "impacts": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "scope",
+                "timeline",
+                "cost",
+                "quality",
+                "legal"
+              ]
+            },
+            "type": "array",
+            "title": "Impacts"
+          },
+          "decision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Id"
+          },
+          "contradiction_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contradiction Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "rank",
+          "text",
+          "why",
+          "priority",
+          "impacts"
+        ],
+        "title": "Question",
+        "description": "Exactly one of ``decision_id`` and ``contradiction_id`` is set."
+      },
+      "Readiness": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "NOT_READY_TO_QUOTE",
+              "READY_FOR_PRELIMINARY_ESTIMATION",
+              "READY_FOR_CONFIRMED_SCOPING"
+            ],
+            "title": "State"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "blocking_decision_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Blocking Decision Ids"
+          },
+          "blocking_contradiction_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Blocking Contradiction Ids"
+          },
+          "remaining_uncertainties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Remaining Uncertainties"
+          },
+          "next_step": {
+            "type": "string",
+            "title": "Next Step"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "summary",
+          "reasons",
+          "blocking_decision_ids",
+          "blocking_contradiction_ids",
+          "remaining_uncertainties",
+          "next_step"
+        ],
+        "title": "Readiness"
+      },
+      "RecordAnswer": {
+        "properties": {
+          "answer": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Answer",
+            "description": "The client's words, exactly as given."
+          },
+          "decision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Id"
+          },
+          "contradiction_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contradiction Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "answer"
+        ],
+        "title": "RecordAnswer"
+      },
+      "Review": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED",
+              "NEEDS_REVISION"
+            ],
+            "title": "Status",
+            "default": "PENDING"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          }
+        },
+        "type": "object",
+        "title": "Review"
+      },
+      "ReviewItem": {
+        "properties": {
+          "review_status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED",
+              "NEEDS_REVISION"
+            ],
+            "title": "Review Status"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "description": "The item revision you reviewed. Stale ones get 409."
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "review_status",
+          "revision"
+        ],
+        "title": "ReviewItem"
+      },
+      "SampleBrief": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "project_type": {
+            "type": "string",
+            "enum": [
+              "website",
+              "branding",
+              "web_app"
+            ],
+            "title": "Project Type"
+          },
+          "brief": {
+            "type": "string",
+            "title": "Brief"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "project_type",
+          "brief"
+        ],
+        "title": "SampleBrief"
+      },
+      "SampleList": {
+        "properties": {
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/SampleBrief"
+            },
+            "type": "array",
+            "title": "Samples"
+          }
+        },
+        "type": "object",
+        "required": [
+          "samples"
+        ],
+        "title": "SampleList"
+      },
+      "SourceText": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "CLIENT_QUOTE",
+              "CLIENT_RESPONSE"
+            ],
+            "title": "Type"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "verification": {
+            "type": "string",
+            "enum": [
+              "PASTED_REQUEST",
+              "FREELANCER_REPORTED"
+            ],
+            "title": "Verification"
+          },
+          "decision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Id"
+          },
+          "contradiction_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contradiction Id"
+          },
+          "added_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Added At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "text",
+          "verification",
+          "added_at"
+        ],
+        "title": "SourceText",
+        "description": "A text that evidence points into. The text is stored and returned unchanged."
+      },
+      "TokenUsage": {
+        "properties": {
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens"
+          },
+          "total_tokens": {
+            "type": "integer",
+            "title": "Total Tokens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "input_tokens",
+          "output_tokens",
+          "total_tokens"
+        ],
+        "title": "TokenUsage"
+      }
+    }
+  }
+}

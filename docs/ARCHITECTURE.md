@@ -1,6 +1,6 @@
 # BriefReady Architecture
 
-> Status: **Milestone 1 (foundation).** This document describes what exists today and the intended shape of what comes next. Anything marked **planned** is not implemented yet.
+> The backend described here is implemented. The frontend is still the Milestone 1 shell. Anything marked **planned** does not exist yet.
 
 ## 1. Guiding principle
 
@@ -40,7 +40,7 @@ Python 3.12+, FastAPI and Pydantic v2 / pydantic-settings.
 
 | Path | Responsibility |
 |---|---|
-| `app/main.py` | `create_app(settings)` factory: CORS, docs toggle and routers. The module-level `app` is the ASGI entry point. |
+| `app/main.py` | `create_app(settings, provider)` factory: middleware, docs toggle, provider, service and routers. The module-level `app` is the ASGI entry point. |
 | `app/core/config.py` | `Settings`, typed configuration from `BRIEFREADY_*` env vars and an optional `.env`. `get_settings()` is cached and injectable. |
 | `app/api/routes/health.py` | `GET /health` liveness endpoint with a typed response model. |
 | `tests/` | pytest suite using FastAPI's `TestClient`. Tests never read a developer's `.env`. |
@@ -49,48 +49,46 @@ Design decisions:
 
 - **App factory and dependency injection.** `create_app()` takes a `Settings` object and overrides the `get_settings` dependency with it. Tests and deployments can then build fully isolated apps without mutating global state.
 - **Fail fast on bad config.** Invalid values, such as an unknown `ENVIRONMENT` or `LOG_LEVEL`, raise a `ValidationError` at startup.
-- **No required secrets.** Every setting has a safe default. `llm_api_key` is optional and typed as `SecretStr`, so it is masked in reprs and dumps. Nothing reads it in M1.
+- **No required secrets.** Every setting has a safe default. `llm_api_key` is optional and typed as `SecretStr`, so it is masked in reprs and dumps. It is read only in `openai` mode.
 - **Production hardening.** `/docs` and `/openapi.json` are disabled when `environment=production`. CORS uses an explicit origin allow-list and does not allow credentials.
-- **Versioned API namespace.** Feature endpoints will live under `/api/v1/…`. Operational endpoints such as `/health` stay at the root so load balancers and probes can reach them easily.
+- **Versioned API namespace.** Feature endpoints live under `/api/v1/…`. Operational endpoints such as `/health` stay at the root so load balancers and probes can reach them easily.
 
-### 2.3 Planned backend modules (not implemented)
+### 2.3 Analysis engine
 
-These are listed so contributors know where code will go. None of them exist yet.
-
-| Planned module | Responsibility |
+| Module | Responsibility |
 |---|---|
-| `app/schemas/` | Pydantic request and response models for analyses, scope items and evidence spans. |
-| `app/services/llm/` | A provider-agnostic LLM client interface and one concrete adapter. It is the only place an API key is read. |
-| `app/services/validation/` | Deterministic checks on LLM output: schema validity, evidence quotes that actually occur in the brief, and offsets that match. |
-| `app/api/routes/analyses.py` | `POST /api/v1/analyses`. |
+| `app/schemas/proposals.py` | What a model may propose. It has no field for a verdict. |
+| `app/schemas/analysis.py`, `requests.py` | Response and request models. |
+| `app/services/llm/` | Provider interface, the OpenAI adapter (the only place the API key is read), and the offline provider with three samples. |
+| `app/services/validation/` | The [firewall](FIREWALL_RULES.md): quote matching, scopes of negations and conditions, amounts, contradictions. |
+| `app/services/decisions/` | Lists of decisions each project type needs, questions for the client, readiness. |
+| `app/services/analyses.py` | Runs the pipeline and applies reviews, edits and answers. |
+| `app/services/brief.py` | Builds the export. |
+| `app/services/sessions.py` | In-memory store with expiry and a size limit. |
+| `app/api/middleware.py`, `errors.py` | Request ids, body and rate limits, one error shape. |
+
+The validation and decision modules are pure functions of the source texts. They do no I/O, so they can be tested and measured without a model.
 
 ## 3. Data flow
 
-### 3.1 Today (M1)
-
 ```text
-Browser ──GET /health──▶ FastAPI ──▶ { status: "ok", service, version, environment }
-   │
-   └─ The brief textarea is local React state only and is never transmitted.
+brief ─▶ provider (OpenAI, or offline) ─▶ proposals            LLM PROPOSES
+                                             │
+        client's own text ──────────────┐    ▼
+                                        ├─▶ firewall ─▶ CONFIRMED | UNCLEAR + reasons
+                                        ├─▶ contradictions
+                                        └─▶ decisions ─▶ questions, readiness
+                                             │                 BACKEND DECIDES
+                                             ▼
+                    review · edit wording · record client answer  HUMAN REVIEWS
+                                             │
+                                             ▼
+                              brief: only confirmed AND approved
 ```
 
-### 3.2 Planned analysis flow (M2+, subject to change)
+After every edit or client answer, **all** verdicts are derived again from the stored texts. An approval is withdrawn when the item it was given for is no longer confirmed or its wording changed. Each item has a `revision`, so a reviewer cannot approve a version they have not seen.
 
-```text
-1. User pastes the brief ──▶ frontend
-2. frontend ──POST /api/v1/analyses { brief }──▶ backend
-3. backend validates the input (length, encoding)
-4. backend ──prompt + brief──▶ LLM provider            (LLM PROPOSES)
-5. LLM returns candidate scope items with quoted evidence
-6. backend validates each item:                         (BACKEND VALIDATES & DECIDES)
-     • JSON parses into the Pydantic schema, or the item is rejected
-     • each evidence quote occurs verbatim in the brief, or the item is flagged "unsupported"
-     • items are assigned a status: supported | needs_review | rejected
-7. backend ──validated items + statuses──▶ frontend
-8. user accepts, edits or rejects each item             (HUMAN REVIEWS)
-```
-
-Persistence of reviews is out of scope until a later milestone. There is no database yet.
+A client answer is added as a new source. The original brief is never altered. An answer to a contradiction replaces the older conflicting statements (rule CON-02).
 
 ## 4. Cross-cutting concerns
 
@@ -102,9 +100,8 @@ Persistence of reviews is out of scope until a later milestone. There is no data
 | Testing | Backend: pytest + `TestClient`. Frontend: type-check and production build. Frontend unit tests come in a later milestone. |
 | Lint/format | Backend: ruff (pycodestyle, pyflakes, isort, bugbear, pyupgrade, bandit). Frontend: oxlint and the TypeScript strict checks from the Vite template. |
 
-## 5. Explicitly out of scope for M1
+## 5. Out of scope for now
 
 - Database and persistence
 - Authentication and user accounts
 - Third-party integrations
-- The AI extraction and validation pipeline

@@ -1,0 +1,60 @@
+[
+  {
+    "id": "website-bakery",
+    "title": "Bakery website",
+    "project_type": "website",
+    "brief": "Hi! We run a small bakery and need a new website.\n\nWe want 5 pages: Home, Menu, About, Gallery and Contact. Please include a contact form and a photo gallery. If budget permits, we would also add online ordering.\n\nOur budget is $5,000 and we expect a 10% discount for paying quickly. The site has to be live by March 15. We will provide the photos.\n\nWe do not need a blog. Something modern would be great!\n\nThanks,\nMaya",
+    "proposals": [
+      {"title": "5 pages", "description": "Home, Menu, About, Gallery and Contact.", "kind": "deliverable", "evidence_quotes": ["We want 5 pages: Home, Menu, About, Gallery and Contact."]},
+      {"title": "Contact form", "description": "A contact form on the site.", "kind": "feature", "evidence_quotes": ["Please include a contact form and a photo gallery."]},
+      {"title": "Photo gallery", "description": "A photo gallery on the site.", "kind": "feature", "evidence_quotes": ["Please include a contact form and a photo gallery."]},
+      {"title": "Online ordering", "description": "Customers can order online.", "kind": "feature", "evidence_quotes": ["add online ordering"]},
+      {"title": "Budget of $5,000", "description": "The budget is $5,000.", "kind": "budget", "evidence_quotes": ["Our budget is $5,000"]},
+      {"title": "10% deposit", "description": "The client pays a 10% deposit.", "kind": "payment", "evidence_quotes": ["we expect a 10% discount for paying quickly"]},
+      {"title": "Live by March 15", "description": "The site is live by March 15.", "kind": "timeline", "evidence_quotes": ["The site has to be live by March 15."]},
+      {"title": "Client provides the photos", "description": "The client provides the photos.", "kind": "content", "evidence_quotes": ["We will provide the photos."], "responsibility": "client"},
+      {"title": "No blog", "description": "The client does not need a blog.", "kind": "feature", "evidence_quotes": ["We do not need a blog."], "excluded": true},
+      {"title": "WordPress website", "description": "The site is built in WordPress.", "kind": "technology", "evidence_quotes": ["need a new website"]},
+      {"title": "Modern design", "description": "The design is modern.", "kind": "other", "evidence_quotes": ["Something modern would be great!"]}
+    ]
+  },
+  {
+    "id": "branding-coffee",
+    "title": "Coffee roaster branding",
+    "project_type": "branding",
+    "brief": "Hello,\n\nwe're launching a coffee roastery called Ember & Oak and need a logo, packaging labels and business cards.\n\nPlease show us 3 logo concepts. Two rounds of revisions should be enough. We need the final files in SVG and PDF.\n\nBudget is around €2,500. We can pay a 30% deposit. The labels go to the printer on 12 May, so everything must be finished by 5 May.\n\nA style guide would be nice to have. Our copywriter will write the label text.\n\nActually, my partner thinks we need 5 logo concepts.\n\nBest, Jonas",
+    "proposals": [
+      {"title": "Logo", "description": "A logo for the roastery.", "kind": "deliverable", "evidence_quotes": ["need a logo, packaging labels and business cards"]},
+      {"title": "Packaging labels", "description": "Labels for the packaging.", "kind": "deliverable", "evidence_quotes": ["need a logo, packaging labels and business cards"]},
+      {"title": "Business cards", "description": "Business cards.", "kind": "deliverable", "evidence_quotes": ["need a logo, packaging labels and business cards"]},
+      {"title": "3 logo concepts", "description": "The client sees 3 logo concepts.", "kind": "deliverable", "evidence_quotes": ["Please show us 3 logo concepts."]},
+      {"title": "Two rounds of revisions", "description": "Two rounds of revisions.", "kind": "deliverable", "evidence_quotes": ["Two rounds of revisions should be enough."]},
+      {"title": "Final files in SVG and PDF", "description": "Final files in SVG and PDF.", "kind": "deliverable", "evidence_quotes": ["We need the final files in SVG and PDF."]},
+      {"title": "Budget of €2,500", "description": "The budget is €2,500.", "kind": "budget", "evidence_quotes": ["€2,500"]},
+      {"title": "30% deposit", "description": "The client pays a 30% deposit.", "kind": "payment", "evidence_quotes": ["We can pay a 30% deposit."]},
+      {"title": "Finished by 5 May", "description": "Everything is finished by 5 May.", "kind": "timeline", "evidence_quotes": ["everything must be finished by 5 May"]},
+      {"title": "Style guide", "description": "A style guide.", "kind": "deliverable", "evidence_quotes": ["A style guide"]},
+      {"title": "Label copywriting", "description": "Writing the label text.", "kind": "content", "evidence_quotes": ["write the label text"]},
+      {"title": "Social media templates", "description": "Templates for social media.", "kind": "deliverable", "evidence_quotes": []}
+    ]
+  },
+  {
+    "id": "webapp-clinic",
+    "title": "Clinic booking app",
+    "project_type": "web_app",
+    "brief": "We need a web app for our physiotherapy clinic.\n\nMust have:\n- Patients can book appointments online\n- Therapists see their schedule on a dashboard\n- Email reminders the day before\n- Login with email and password\n\nNice to have:\n- Video calls\n- Export to Excel\n\nWe don't want online payments, patients pay at the desk. The app will store medical notes, so data must stay in the EU. It should handle up to 300 patients.\n\nOur budget is €12,000. Hosting costs should not exceed €50 per month. We need it running within 4 months.",
+    "proposals": [
+      {"title": "Patients can book appointments online", "description": "Patients book appointments online.", "kind": "feature", "evidence_quotes": ["Patients can book appointments online"]},
+      {"title": "Schedule dashboard for therapists", "description": "Therapists see their schedule on a dashboard.", "kind": "feature", "evidence_quotes": ["Therapists see their schedule on a dashboard"]},
+      {"title": "SMS reminders", "description": "Reminders are sent the day before.", "kind": "feature", "evidence_quotes": ["Email reminders the day before"]},
+      {"title": "Login with email and password", "description": "Users log in with email and password.", "kind": "feature", "evidence_quotes": ["Login with email and password"]},
+      {"title": "Video calls", "description": "Video calls.", "kind": "feature", "evidence_quotes": ["Video calls"]},
+      {"title": "Online payments", "description": "Patients pay online.", "kind": "feature", "evidence_quotes": ["online payments"]},
+      {"title": "Up to 300 patients", "description": "The app handles up to 300 patients.", "kind": "other", "evidence_quotes": ["It should handle up to 300 patients."]},
+      {"title": "Budget of €12,000", "description": "The budget is €12,000.", "kind": "budget", "evidence_quotes": ["Our budget is €12,000."]},
+      {"title": "One-time hosting cost of €50", "description": "Hosting costs €50 once.", "kind": "payment", "evidence_quotes": ["Hosting costs should not exceed €50 per month."]},
+      {"title": "Running within 4 months", "description": "The app is running within 4 months.", "kind": "timeline", "evidence_quotes": ["We need it running within 4 months."]},
+      {"title": "Data must stay in the EU", "description": "Data stays in the EU.", "kind": "other", "evidence_quotes": ["data must stay in the EU"]}
+    ]
+  }
+]

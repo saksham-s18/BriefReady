@@ -2,21 +2,21 @@
 
 **An evidence-first project scoping assistant for freelancers and small teams.**
 
-You paste in a client brief: an email, call notes or an RFP excerpt. BriefReady is being built to turn it into a draft project scope. Every scope item will be traceable to the words in the brief that support it, and nothing becomes part of the scope until you have reviewed it.
+You paste in a client brief: an email, call notes or an RFP excerpt. BriefReady turns it into a draft project scope. Every scope item is traceable to the words in the brief that support it, and nothing becomes part of the scope until you have reviewed it.
 
 > **Core principle:** the LLM proposes, the backend validates and decides, and a human reviews.
 
-## Project status: Milestone 1 (foundation)
+## Project status
 
 | Area | Status |
 |---|---|
-| Monorepo layout, tooling, docs | ✅ Done |
-| Backend: FastAPI app, env-based config, `GET /health`, tests | ✅ Done |
-| Frontend: React + TypeScript + Vite + Tailwind workspace shell with a live API status indicator | ✅ Done |
-| Brief analysis (`POST /api/v1/analyses`) | ⏳ **Planned. Not implemented.** |
-| Database, authentication, third-party integrations | ❌ Out of scope for now |
+| Backend: analysis, evidence checks, contradictions, missing decisions, review, export | ✅ Implemented and tested |
+| Offline mode with three sample briefs, no API key needed | ✅ Implemented and tested |
+| OpenAI extraction | ⚠️ Implemented, tested with simulated responses only. **Not yet run against the live API.** |
+| Frontend | ⏳ Milestone 1 shell. The **Analyze brief** button is still disabled. |
+| Database, accounts, third-party integrations | ❌ Out of scope for now |
 
-The **Analyze brief** button in the UI is intentionally disabled. This build does not send the brief anywhere.
+BriefReady reduces unsupported assumptions but does not eliminate them. On its latest test with unseen briefs it wrongly confirmed 20 of 62 unsupported proposals, so a human must check every item. Details: [docs/EVALUATION.md](docs/EVALUATION.md).
 
 ## Architecture at a glance
 
@@ -26,14 +26,14 @@ The **Analyze brief** button in the UI is intentionally disabled. This build doe
 │ React · TS · Vite · TW   │                │ Pydantic models, settings │
 │ No secrets, ever         │ ◀───────────── │ Holds all secrets         │
 └──────────────────────────┘                └───────────────────────────┘
-                                                        │ (planned, M2+)
+                                                        │ (optional)
                                                         ▼
                                                    LLM provider
 ```
 
 - **frontend/** is a static single-page app. It knows only the backend's public URL.
-- **backend/** is the only component that will ever hold an API key or call an LLM. It validates every model output against Pydantic schemas and the source brief before returning it.
-- **docs/** holds the [architecture](docs/ARCHITECTURE.md) and the [API contract](docs/API_CONTRACT.md).
+- **backend/** is the only component that holds an API key or calls an LLM. It validates every model output against Pydantic schemas and the source brief before returning it.
+- **docs/**: [API contract](docs/API_CONTRACT.md) · [frontend guide](docs/FRONTEND_INTEGRATION.md) · [architecture](docs/ARCHITECTURE.md) · [firewall rules](docs/FIREWALL_RULES.md) · [evaluation](docs/EVALUATION.md) · [security and limits](docs/SECURITY_AND_LIMITS.md) · [technical audit](docs/TECHNICAL_AUDIT.md)
 
 ## Repository layout
 
@@ -41,9 +41,13 @@ The **Analyze brief** button in the UI is intentionally disabled. This build doe
 BriefReady/
 ├── backend/
 │   ├── app/
-│   │   ├── api/routes/health.py   # GET /health
+│   │   ├── api/                   # routes, middleware, errors
 │   │   ├── core/config.py         # environment-based Settings
+│   │   ├── schemas/               # request, response and proposal models
+│   │   ├── services/              # llm, validation, decisions, sessions, export
 │   │   └── main.py                # app factory + ASGI entry point
+│   ├── evaluation/                # labelled briefs and stored results
+│   ├── scripts/                   # evaluation, sample check, OpenAPI export
 │   ├── tests/                     # pytest suite
 │   ├── .env.example               # placeholders only
 │   └── pyproject.toml             # deps + ruff + pytest config
@@ -57,8 +61,6 @@ BriefReady/
 │   ├── .env.example               # public, non-secret settings only
 │   └── package.json
 ├── docs/
-│   ├── ARCHITECTURE.md
-│   └── API_CONTRACT.md
 ├── .gitignore
 └── README.md
 ```
@@ -105,7 +107,25 @@ All settings are environment variables prefixed with `BRIEFREADY_`. The backend 
 | `BRIEFREADY_ENVIRONMENT` | `development` | `development`, `test` or `production` |
 | `BRIEFREADY_LOG_LEVEL` | `INFO` | Python log level |
 | `BRIEFREADY_CORS_ORIGINS` | `http://localhost:5173` | Comma-separated allowed browser origins |
-| `BRIEFREADY_LLM_API_KEY` | *(unset)* | Reserved for the analysis milestone. Unused in M1. |
+| `BRIEFREADY_LLM_PROVIDER` | `fixture` | `fixture` (offline) or `openai` |
+| `BRIEFREADY_LLM_API_KEY` | *(unset)* | Needed only for `openai` |
+| `BRIEFREADY_LLM_MODEL` | `gpt-5.4-mini` | Model for `openai` |
+
+Limits and timeouts are listed in [backend/.env.example](backend/.env.example).
+
+### Try it
+
+```bash
+curl -s http://localhost:8000/api/v1/analyses \
+  -H 'Content-Type: application/json' \
+  -d '{"brief": "We need a 5-page website with a blog. Our budget is $5,000. Maybe a shop later."}'
+```
+
+Without a key, the three briefs from `GET /api/v1/samples` replay recorded proposals, and any other text goes through a simple rule-based extractor. `meta.proposal_source` says which one was used. The checks are the same in every mode.
+
+To use OpenAI, set `BRIEFREADY_LLM_PROVIDER=openai` and `BRIEFREADY_LLM_API_KEY` in `backend/.env`. The brief is then sent to OpenAI.
+
+Sessions are held in memory: run a single worker process.
 
 ### Backend quality checks
 
@@ -113,6 +133,9 @@ All settings are environment variables prefixed with `BRIEFREADY_`. The backend 
 python -m pytest              # run tests
 ruff check .                  # lint
 ruff format --check .         # formatting check (drop --check to apply)
+python scripts/check_example.py               # samples keep their promises
+python scripts/export_openapi.py --check      # docs/openapi.json is current
+python scripts/run_evaluation.py evaluation/dataset.jsonl
 ```
 
 ## Frontend setup
