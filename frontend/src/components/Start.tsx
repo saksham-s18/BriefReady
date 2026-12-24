@@ -6,6 +6,8 @@ import type { ProjectType, SampleBrief } from '../types/api'
 
 const MAX_BRIEF_CHARS = 20_000
 const EXAMPLE_ID = 'website-quick-bakery'
+const DEMO_URL =
+  'https://drive.google.com/file/d/1iYcZjXxG9FLAZb9A4yAzLnAyHB_wj8UB/view?usp=sharing'
 
 interface StartProps {
   samples: SampleBrief[]
@@ -84,6 +86,13 @@ export function Start({ samples, initialText, error, onAnalyze }: StartProps) {
                   </option>
                 ))}
               </select>
+              <a className="link demo" href={DEMO_URL} target="_blank" rel="noreferrer">
+                <svg viewBox="0 0 10 12" aria-hidden="true">
+                  <path d="M0 0l10 6-10 6z" />
+                </svg>
+                Watch the demo (3 min)
+                <span className="sr-only">, opens in a new tab</span>
+              </a>
             </div>
           </form>
 
