@@ -361,6 +361,12 @@ mark.on {
   padding-block: 0.35rem;
 }
 
+.demo svg {
+  width: 0.6rem;
+  margin-right: 0.4rem;
+  fill: currentColor;
+}
+
 .samples {
   margin-top: 1.25rem;
 }

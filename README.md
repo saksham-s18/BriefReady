@@ -2,6 +2,8 @@
 
 **An evidence-first project scoping assistant for freelancers and small teams.**
 
+[Try the live site](https://briefready-8zru.onrender.com) (the first load can take about a minute) or [watch the demo](https://drive.google.com/file/d/1iYcZjXxG9FLAZb9A4yAzLnAyHB_wj8UB/view?usp=sharing) (3 min).
+
 You paste in a client brief: an email, call notes or an RFP excerpt. BriefReady turns it into a draft project scope. Every scope item is traceable to the words in the brief that support it, and nothing becomes part of the scope until you have reviewed it.
 
 > **Core principle:** the LLM proposes, the backend validates and decides, and a human reviews.
